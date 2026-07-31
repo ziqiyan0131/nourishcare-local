@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NourishCare Liver Nutrition</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1d2b2a;
+        --muted: #63706e;
+        --line: #dce4e1;
+        --soft: #f5f8f7;
+        --accent: #147d69;
+        --accent-dark: #0d5e50;
+        --gold: #d58b3d;
+        --leaf: #31815e;
+        --warn: #8a4b00;
+        --bad: #9f1d1d;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #f4f8f6;
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(820px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 22px 0 56px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 34px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+        font-weight: 900;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--accent-dark);
+        color: white;
+        font-weight: 950;
+      }
+
+      .toplinks {
+        display: flex;
+        gap: 14px;
+        color: var(--accent-dark);
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      header {
+        margin-bottom: 26px;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        max-width: 700px;
+        font-size: 38px;
+        line-height: 1.12;
+        letter-spacing: 0;
+      }
+
+      p { line-height: 1.55; }
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--accent-dark);
+        font-size: 13px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .lede { margin: 0; color: var(--muted); max-width: 660px; font-size: 17px; }
+
+      .status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        margin-top: 20px;
+        padding: 14px 16px;
+        border: 1px solid #cfe1da;
+        border-radius: 8px;
+        background: #eaf4f0;
+        font-size: 14px;
+      }
+
+      .status strong {
+        display: inline;
+        margin: 0;
+        font-size: 14px;
+      }
+
+      .status p { margin: 0; }
+
+      .steps {
+        display: grid;
+        gap: 10px;
+        margin: 14px 0 0;
+      }
+
+      .step {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .step-num {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: #e7f3f1;
+        color: var(--accent-dark);
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .grid {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      form, aside, .results {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(29, 43, 42, 0.06);
+      }
+
+      form { padding: 30px; }
+      aside {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        padding: 22px 24px;
+      }
+
+      aside > h2, aside > .small, aside > .trust-list { display: none; }
+
+      .form-progress {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        padding-bottom: 26px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .progress-step {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+
+      .progress-index {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: white;
+      }
+
+      .progress-label { min-width: 0; }
+
+      .progress-step.active, .progress-step.complete { color: var(--accent-dark); }
+      .progress-step.active .progress-index, .progress-step.complete .progress-index {
+        border-color: var(--accent);
+        background: #e8f4f1;
+      }
+
+      .form-step[hidden] { display: none; }
+
+      .form-step[data-step="2"],
+      .form-step[data-step="3"] {
+        margin-top: 26px;
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      section + section {
+        margin-top: 30px;
+        padding-top: 26px;
+        border-top: 1px solid var(--line);
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 21px;
+      }
+
+      .section-kicker {
+        margin: -8px 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .label-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: baseline;
+      }
+
+      input, select, textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        min-height: 46px;
+        padding: 11px 12px;
+        color: var(--ink);
+        background: white;
+        font: inherit;
+        font-size: 14px;
+      }
+
+      input:focus, select:focus, textarea:focus {
+        outline: 3px solid rgba(10, 124, 114, 0.16);
+        border-color: var(--accent);
+      }
+
+      textarea { min-height: 84px; resize: vertical; }
+      .full { grid-column: 1 / -1; }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        min-height: 42px;
+        padding: 9px 12px;
+        background: #fbfcfe;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .chip input { width: auto; }
+      .chip:has(input:checked) {
+        border-color: rgba(10, 124, 114, 0.45);
+        background: #e8f4f1;
+        color: #075f58;
+      }
+
+      button {
+        border: 0;
+        border-radius: 7px;
+        min-height: 46px;
+        padding: 12px 20px;
+        color: white;
+        background: var(--accent);
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      button:hover { background: var(--accent-dark); }
+      button:disabled { opacity: 0.55; cursor: wait; }
+
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-top: 22px;
+      }
+
+      .actions-left, .actions-right {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .secondary {
+        border: 1px solid #cbd5e1;
+        color: var(--ink);
+        background: white;
+      }
+
+      .secondary:hover { background: #f6f8fb; }
+
+      .field-help {
+        margin: -2px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+
+      .required { color: var(--bad); }
+      .optional { color: var(--muted); font-size: 12px; font-weight: 600; }
+
+      .hint, .small { color: var(--muted); font-size: 13px; }
+      .small { margin: 0; }
+
+      .trust-list {
+        display: grid;
+        gap: 12px;
+        margin: 16px 0 0;
+      }
+
+      .trust-item {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+
+      .trust-icon {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #eef7f2;
+        color: var(--leaf);
+        font-weight: 950;
+      }
+
+      .panel {
+        margin: 0;
+        border: 0;
+        padding: 0;
+      }
+
+      .results {
+        margin-top: 22px;
+        padding: 22px;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        background: #fcfdff;
+      }
+
+      .card h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+
+      .ingredients {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 12px 0;
+      }
+
+      .ingredient {
+        border-radius: 999px;
+        background: #e8f4f3;
+        color: #075f62;
+        padding: 5px 8px;
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .card-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .card-actions button {
+        border: 1px solid #cbd5e1;
+        background: white;
+        color: var(--ink);
+        padding: 9px 8px;
+        font-size: 13px;
+      }
+
+      .card-actions button:hover {
+        border-color: rgba(10, 124, 114, 0.55);
+        background: #edf7f5;
+        color: var(--accent-dark);
+      }
+
+      .notice {
+        border: 1px solid #f2cf8f;
+        background: #fff8ea;
+        color: var(--warn);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      .error {
+        border: 1px solid #f0b4b4;
+        background: #fff1f1;
+        color: var(--bad);
+        border-radius: 8px;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+
+      .hidden { display: none; }
+
+      .result-header { margin-bottom: 16px; }
+      .result-header h2 { margin-bottom: 6px; }
+      .result-state {
+        display: inline-flex;
+        margin-bottom: 8px;
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: #e8f4f1;
+        color: var(--accent-dark);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .review-state { background: #fff1d6; color: var(--warn); }
+      .retry-button { margin-top: 12px; }
+      .card-actions button.selected {
+        border-color: var(--accent);
+        background: #e8f4f1;
+        color: var(--accent-dark);
+      }
+
+      .selection-submit {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 16px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+      }
+      .selection-submit p { margin: 0; }
+      .selection-submit .small { margin-top: 3px; }
+      .selection-submit a { color: var(--accent-dark); font-weight: 800; }
+      .selection-submit.complete { border-color: #b9d9cd; background: #eef7f3; }
+
+      @media (max-width: 860px) {
+        .topbar { align-items: center; }
+        .toplinks span:first-child { display: none; }
+        h1 { font-size: 34px; }
+        .fields, .cards { grid-template-columns: 1fr; }
+        .actions { align-items: stretch; flex-direction: column-reverse; }
+        .actions-left, .actions-right { justify-content: space-between; }
+      }
+
+      @media (max-width: 560px) {
+        main { width: min(100% - 20px, 820px); padding-top: 14px; }
+        .topbar { margin-bottom: 26px; }
+        .brand { font-size: 14px; }
+        .toplinks { font-size: 12px; }
+        h1 { font-size: 30px; }
+        .lede { font-size: 16px; }
+        .status { display: grid; gap: 6px; }
+        form { padding: 22px 18px; }
+        .form-progress { gap: 8px; }
+        .progress-step { grid-template-columns: 28px; justify-items: center; text-align: center; font-size: 11px; }
+        .progress-index { width: 28px; height: 28px; }
+        aside { grid-template-columns: 1fr; }
+        .card-actions { grid-template-columns: 1fr; }
+        .selection-submit { align-items: stretch; flex-direction: column; }
+      }
+    </style>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#intakeForm">Skip to nutrition check-in</a>
+    <main>
+      <div class="topbar">
+        <a class="brand" href="/" aria-label="NourishCare home">
+          <span class="mark">N</span>
+          <span><strong>NourishCare</strong><small>Liver nutrition</small></span>
+        </a>
+        <nav class="toplinks" aria-label="Patient navigation">
+          <span class="secure-badge"><i aria-hidden="true"></i> Local care prototype</span>
+          <a href="/recipes">Check recipe status</a>
+        </nav>
+      </div>
+
+      <header>
+        <div>
+          <p class="eyebrow">Personalized food support</p>
+          <h1>Food ideas built around what you enjoy.</h1>
+          <p class="lede">Share your tastes, care-team guidance, and what works at home. We’ll turn them into flavor directions for your care team to review.</p>
+        </div>
+        <div class="status">
+          <strong><span aria-hidden="true">◷</span> About 5 minutes</strong>
+          <p class="small"><span aria-hidden="true">✓</span> You can choose “I’m not sure”</p>
+          <p class="small"><span aria-hidden="true">◇</span> No name or contact details</p>
+        </div>
+      </header>
+
+      <div class="grid">
+        <form id="intakeForm">
+          <div class="form-progress" aria-label="Intake progress">
+            <div class="progress-step active" data-progress="1"><span class="progress-index">1</span><span class="progress-label">Foods you like</span></div>
+            <div class="progress-step" data-progress="2"><span class="progress-index">2</span><span class="progress-label">Your health needs</span></div>
+            <div class="progress-step" data-progress="3"><span class="progress-index">3</span><span class="progress-label">What works at home</span></div>
+          </div>
+
+          <section class="form-step" data-step="1">
+            <h2>First, a little about you</h2>
+            <p class="section-kicker">Use the ID your clinic gave you. Please don’t enter your name.</p>
+            <div class="fields">
+              <label><span class="label-line">Patient or study ID <span class="required">Required</span></span>
+                <input name="researchId" autocomplete="off" required />
+              </label>
+              <label>Completed by
+                <select name="completedBy">
+                  <option>Patient</option>
+                  <option>Caregiver</option>
+                  <option>Clinician</option>
+                </select>
+              </label>
+              <label>Preferred language
+                <select name="language">
+                  <option>English</option>
+                  <option>Chinese</option>
+                  <option>Spanish</option>
+                </select>
+              </label>
+              <label>How has your appetite been lately?
+                <select name="appetite">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option value="Normal">About normal</option>
+                  <option value="Reduced">A little lower than usual</option>
+                  <option value="Poor">Very low</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-step" data-step="1">
+            <h2>What do you actually enjoy eating?</h2>
+            <p class="section-kicker">There are no wrong answers. Choose as many as you like.</p>
+            <div class="fields">
+              <label class="full">Foods and cuisines you enjoy
+                <div class="chips" data-checkboxes="cuisines">
+                  <span class="chip"><input type="checkbox" value="Chinese" /> Chinese</span>
+                  <span class="chip"><input type="checkbox" value="Mediterranean" /> Mediterranean</span>
+                  <span class="chip"><input type="checkbox" value="Taiwanese" /> Taiwanese</span>
+                  <span class="chip"><input type="checkbox" value="Japanese" /> Japanese</span>
+                  <span class="chip"><input type="checkbox" value="Korean" /> Korean</span>
+                  <span class="chip"><input type="checkbox" value="Mexican" /> Mexican</span>
+                  <span class="chip"><input type="checkbox" value="South Asian" /> South Asian</span>
+                  <span class="chip"><input type="checkbox" value="Middle Eastern" /> Middle Eastern</span>
+                  <span class="chip"><input type="checkbox" value="American" /> American</span>
+                </div>
+              </label>
+              <label class="full"><span class="label-line">Favorite dishes <span class="optional">Optional</span></span>
+                <textarea name="favoriteDishes" placeholder="For example: soups, stir-fries, congee"></textarea>
+              </label>
+              <label class="full"><span class="label-line">Foods you eat most often <span class="optional">Optional</span></span>
+                <textarea name="stapleFoods" placeholder="For example: rice, noodles, bread"></textarea>
+              </label>
+              <label class="full">Protein foods you like
+                <div class="chips" data-checkboxes="preferredProteins">
+                  <span class="chip"><input type="checkbox" value="Tofu" /> Tofu</span>
+                  <span class="chip"><input type="checkbox" value="Eggs" /> Eggs</span>
+                  <span class="chip"><input type="checkbox" value="Chicken" /> Chicken</span>
+                  <span class="chip"><input type="checkbox" value="Fish" /> Fish</span>
+                  <span class="chip"><input type="checkbox" value="Shrimp" /> Shrimp</span>
+                  <span class="chip"><input type="checkbox" value="Turkey" /> Turkey</span>
+                  <span class="chip"><input type="checkbox" value="Greek yogurt" /> Greek yogurt</span>
+                  <span class="chip"><input type="checkbox" value="Beans" /> Beans</span>
+                  <span class="chip"><input type="checkbox" value="Lentils" /> Lentils</span>
+                  <span class="chip"><input type="checkbox" value="Peanut butter" /> Peanut butter</span>
+                </div>
+              </label>
+              <label class="full">Flavors that sound good to you
+                <div class="chips" data-checkboxes="flavorDirections">
+                  <span class="chip"><input type="checkbox" value="Bright citrus" /> Bright citrus</span>
+                  <span class="chip"><input type="checkbox" value="Ginger garlic aromatic" /> Ginger garlic aromatic</span>
+                  <span class="chip"><input type="checkbox" value="Herby fresh" /> Herby fresh</span>
+                  <span class="chip"><input type="checkbox" value="Warm spices" /> Warm spices</span>
+                  <span class="chip"><input type="checkbox" value="Mild savory" /> Mild savory</span>
+                  <span class="chip"><input type="checkbox" value="Creamy tangy" /> Creamy tangy</span>
+                  <span class="chip"><input type="checkbox" value="Toasty nutty" /> Toasty nutty</span>
+                </div>
+              </label>
+              <label class="full">Textures that feel easiest or most enjoyable
+                <div class="chips" data-checkboxes="texturePreferences">
+                  <span class="chip"><input type="checkbox" value="Soft" /> Soft</span>
+                  <span class="chip"><input type="checkbox" value="Soupy" /> Soupy</span>
+                  <span class="chip"><input type="checkbox" value="Moist" /> Moist</span>
+                  <span class="chip"><input type="checkbox" value="Crisp" /> Crisp</span>
+                  <span class="chip"><input type="checkbox" value="Smooth" /> Smooth</span>
+                </div>
+              </label>
+              <label><span class="label-line">Foods you don’t like or avoid <span class="optional">Optional</span></span>
+                <input name="avoidedFoods" placeholder="For example: mushrooms, spicy foods" />
+              </label>
+              <label><span class="label-line">Food allergies <span class="required">Tell us if known</span></span>
+                <input name="allergies" placeholder="For example: peanuts, shellfish, or none known" />
+              </label>
+            </div>
+          </section>
+
+          <section class="form-step" data-step="2">
+            <h2>What has your care team told you?</h2>
+            <p class="section-kicker">This helps us avoid food ideas that don’t fit your health needs. Choose “I’m not sure” anytime.</p>
+            <div class="fields">
+              <label>Has your care team given you a daily sodium limit?
+                <select name="sodiumLimit">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>2,000 mg/day</option>
+                  <option>1,500 mg/day</option>
+                </select>
+                <span class="field-help">You may also hear sodium called salt.</span>
+              </label>
+              <label>Have you been asked to limit how much you drink?
+                <select name="fluidRestriction">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>Have you been asked to limit potassium?
+                <select name="potassiumGuidance">
+                  <option value="Not sure">I’m not sure</option>
+                  <option>Avoid high potassium</option>
+                  <option>No restriction</option>
+                </select>
+                <span class="field-help">Only select a restriction if your care team has discussed it with you.</span>
+              </label>
+              <label>Do you use a salt substitute?
+                <select name="saltSubstitute">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>Do you eat raw or undercooked seafood?
+                <select name="rawSeafood">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>How often do you feel full after just a few bites?
+                <select name="earlySatiety">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>Often</option>
+                  <option>Sometimes</option>
+                  <option>Rarely</option>
+                </select>
+              </label>
+              <label>Have you been told you have fluid buildup in your belly?
+                <select name="ascites">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>Yes</option>
+                  <option>No</option>
+                </select>
+                <span class="field-help">Your care team may call this ascites.</span>
+              </label>
+              <label>Do your legs or ankles swell?
+                <select name="edema">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>Have you been diagnosed with diabetes?
+                <select name="diabetes">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>Have you been diagnosed with kidney disease?
+                <select name="ckd">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>Has your care team discussed HE or episodes of confusion?
+                <select name="encephalopathyHistory">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>None</option>
+                  <option>Past episode</option>
+                  <option>Current concern</option>
+                </select>
+                <span class="field-help">HE means hepatic encephalopathy, a liver-related change in thinking or alertness.</span>
+              </label>
+              <label>Do you have trouble chewing or swallowing?
+                <select name="chewingSwallowing">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Chewing difficulty</option>
+                  <option>Swallowing difficulty</option>
+                  <option>Needs soft foods</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-step" data-step="3">
+            <h2>What works in your day-to-day life?</h2>
+            <p class="section-kicker">Good food ideas should fit your energy, time, budget, and kitchen.</p>
+            <div class="fields">
+              <label>How many meals do you usually eat each day?
+                <select name="mealsPerDay">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>3</option>
+                  <option>2</option>
+                  <option>4+</option>
+                </select>
+              </label>
+              <label>Would an evening snack work for you?
+                <select name="eveningSnack">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>Yes</option>
+                  <option>No</option>
+                  <option>Sometimes</option>
+                </select>
+              </label>
+              <label>How spicy do you like your food?
+                <select name="spiceTolerance">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>Medium</option>
+                  <option>Mild</option>
+                  <option>High</option>
+                </select>
+              </label>
+              <label>Does spicy food make you uncomfortable?
+                <select name="spicyDiscomfort">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </label>
+              <label>How much time do you usually have to cook?
+                <select name="cookingTime">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>15 minutes or less</option>
+                  <option>15-30 minutes</option>
+                  <option>30-60 minutes</option>
+                  <option>Batch cooking okay</option>
+                </select>
+              </label>
+              <label>What best describes your food budget?
+                <select name="budgetLevel">
+                  <option value="Not sure" selected>I’d rather not say</option>
+                  <option>Moderate</option>
+                  <option>Very limited</option>
+                  <option>Flexible</option>
+                </select>
+              </label>
+              <label class="full">What can you cook with at home?
+                <div class="chips" data-checkboxes="equipment">
+                  <span class="chip"><input type="checkbox" value="Stove" /> Stove</span>
+                  <span class="chip"><input type="checkbox" value="Microwave" /> Microwave</span>
+                  <span class="chip"><input type="checkbox" value="Oven" /> Oven</span>
+                  <span class="chip"><input type="checkbox" value="Rice cooker" /> Rice cooker</span>
+                  <span class="chip"><input type="checkbox" value="Air fryer" /> Air fryer</span>
+                  <span class="chip"><input type="checkbox" value="Blender" /> Blender</span>
+                  <span class="chip"><input type="checkbox" value="Slow cooker" /> Slow cooker</span>
+                </div>
+              </label>
+              <label class="full">What makes eating or cooking harder right now?
+                <div class="chips" data-checkboxes="biggestBarriers">
+                  <span class="chip"><input type="checkbox" value="Taste of low-sodium food" /> Taste of low-sodium food</span>
+                  <span class="chip"><input type="checkbox" value="Low appetite" /> Low appetite</span>
+                  <span class="chip"><input type="checkbox" value="Early fullness" /> Early fullness</span>
+                  <span class="chip"><input type="checkbox" value="Cost" /> Cost</span>
+                  <span class="chip"><input type="checkbox" value="Cooking energy" /> Cooking energy</span>
+                  <span class="chip"><input type="checkbox" value="Grocery access" /> Grocery access</span>
+                  <span class="chip"><input type="checkbox" value="Family food preferences" /> Family preferences</span>
+                </div>
+              </label>
+              <label>How comfortable are you with cooking?
+                <select name="cookingSkill">
+                  <option value="Not sure" selected>I’m not sure</option>
+                  <option>Basic</option>
+                  <option>Comfortable</option>
+                  <option>Limited</option>
+                </select>
+              </label>
+              <label><span class="label-line">Where do you usually get groceries? <span class="optional">Optional</span></span>
+                <input name="groceryAccess" placeholder="For example: regular grocery store" />
+              </label>
+              <label class="full"><span class="label-line">Foods you already have at home <span class="optional">Optional</span></span>
+                <textarea name="pantryItems" placeholder="For example: rice, noodles, garlic, ginger"></textarea>
+              </label>
+              <label class="full"><span class="label-line">What would you like help with most? <span class="optional">Optional</span></span>
+                <textarea name="goals" placeholder="For example: Find low-sodium flavors that still taste good."></textarea>
+              </label>
+            </div>
+          </section>
+
+          <div class="actions">
+            <div class="actions-left">
+              <button id="previousBtn" class="secondary hidden" type="button">Back</button>
+              <span class="hint" id="submitHint">Step 1 of 3. You can skip anything you are not sure about.</span>
+            </div>
+            <div class="actions-right">
+              <button id="nextBtn" type="button">Next: health needs</button>
+              <button id="submitBtn" class="hidden" type="submit">Show my flavor matches</button>
+            </div>
+          </div>
+        </form>
+
+        <aside>
+          <h2>Designed around real life</h2>
+          <p class="small">The best nutrition plan is one you can actually eat. This intake focuses on taste, comfort, culture, and practical constraints.</p>
+          <div class="trust-list">
+            <div class="trust-item">
+              <span class="trust-icon">✓</span>
+              <p class="small"><strong>Flavor first.</strong><br />We ask about taste preferences before suggesting food directions.</p>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon">✓</span>
+              <p class="small"><strong>Low-sodium aware.</strong><br />Responses are screened for common high-sodium ingredients.</p>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon">✓</span>
+              <p class="small"><strong>Built for your kitchen.</strong><br />Equipment, budget, time, and appetite all matter.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Your privacy matters</h2>
+            <p class="small">Use only the ID from your care team. Please don’t enter your name, address, phone number, or medical record number.</p>
+          </div>
+          <div class="panel">
+            <h2>You’re still in control</h2>
+            <p class="small">These are food preference ideas, not medical instructions. Your care team’s guidance always comes first.</p>
+          </div>
+        </aside>
+      </div>
+
+      <div id="results" class="results hidden"></div>
+    </main>
+
+    <script>
+      const form = document.querySelector("#intakeForm");
+      const button = document.querySelector("#submitBtn");
+      const nextButton = document.querySelector("#nextBtn");
+      const previousButton = document.querySelector("#previousBtn");
+      const hint = document.querySelector("#submitHint");
+      const results = document.querySelector("#results");
+      const formSteps = Array.from(document.querySelectorAll(".form-step"));
+      const progressSteps = Array.from(document.querySelectorAll("[data-progress]"));
+      let currentStep = 1;
+      let currentFlavorCards = [];
+      let currentIntakeContext = null;
+      const previewMode = new URLSearchParams(window.location.search).get("preview") === "cards";
+
+      function updateStep(nextStep) {
+        currentStep = nextStep;
+        formSteps.forEach((step) => {
+          step.hidden = Number(step.dataset.step) !== currentStep;
+        });
+        progressSteps.forEach((step) => {
+          const stepNumber = Number(step.dataset.progress);
+          step.classList.toggle("active", stepNumber === currentStep);
+          step.classList.toggle("complete", stepNumber < currentStep);
+        });
+        previousButton.classList.toggle("hidden", currentStep === 1);
+        nextButton.classList.toggle("hidden", currentStep === 3);
+        button.classList.toggle("hidden", currentStep !== 3);
+        nextButton.textContent = currentStep === 1 ? "Next: health needs" : "Next: what works at home";
+        hint.textContent = currentStep === 3
+          ? "Ready when you are. You can still go back and change anything."
+          : `Step ${currentStep} of 3. It’s okay to choose “I’m not sure.”`;
+        results.classList.add("hidden");
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function validateCurrentStep() {
+        const activeStep = formSteps.find((step) => Number(step.dataset.step) === currentStep);
+        const requiredField = activeStep && activeStep.querySelector("[required]");
+        if (requiredField && !requiredField.value.trim()) {
+          requiredField.focus();
+          hint.textContent = "Please enter the patient or study ID to continue.";
+          return false;
+        }
+        return true;
+      }
+
+      nextButton.addEventListener("click", () => {
+        if (validateCurrentStep()) updateStep(currentStep + 1);
+      });
+
+      previousButton.addEventListener("click", () => updateStep(currentStep - 1));
+
+      function checkedValues(name) {
+        return Array.from(document.querySelectorAll(`[data-checkboxes="${name}"] input:checked`)).map((input) => input.value);
+      }
+
+      function value(name) {
+        return new FormData(form).get(name) || "";
+      }
+
+      function findCards(payload) {
+        if (!payload) return [];
+        if (Array.isArray(payload)) return payload.flatMap(findCards);
+        if (Array.isArray(payload.flavor_cards)) return payload.flavor_cards;
+        if (payload.n8n_response) return findCards(payload.n8n_response);
+        return [];
+      }
+
+      function renderCards(response) {
+        const cards = findCards(response);
+        currentFlavorCards = cards;
+        results.classList.remove("hidden");
+
+        if (!cards.length) {
+          console.warn("No flavor cards returned", response);
+          results.innerHTML = `
+            <div class="result-header">
+              <span class="result-state review-state">Review in progress</span>
+              <h2>We’re giving your answers an extra check</h2>
+              <p class="small">We don’t have enough suitable flavor matches to show you yet.</p>
+            </div>
+            <div class="notice">Your preferences were received. Your care team may need to review them before suggestions are shown.</div>
+          `;
+          return 0;
+        }
+
+        results.innerHTML = `
+            <div class="result-header">
+              <span class="result-state">Flavor directions ready</span>
+              <h2>Here are a few flavors you might enjoy</h2>
+              <p class="small">Tell us what sounds good. These are starting points for your care team, not final recipes.</p>
+          </div>
+          <div class="cards">
+            ${cards.map((card) => `
+              <article class="card" data-candidate-id="${escapeHtml(card.candidate_id)}">
+                <h3>${escapeHtml(card.display_title || card.title || card.candidate_id)}</h3>
+                <div class="ingredients">
+                  ${(card.ingredients || []).map((item) => `<span class="ingredient">${escapeHtml(item)}</span>`).join("")}
+                </div>
+                <p class="small">${escapeHtml(card.why_it_may_taste_good || "")}</p>
+                <p class="small"><strong>Cuisine fit:</strong> ${escapeHtml(card.cuisine_fit || "Adaptable")}</p>
+                <div class="card-actions" aria-label="${escapeHtml(card.question || "Choose your preference")}">
+                  <button type="button" data-choice="Like" aria-pressed="false">Like</button>
+                  <button type="button" data-choice="Neutral" aria-pressed="false">Neutral</button>
+                  <button type="button" data-choice="Dislike" aria-pressed="false">Dislike</button>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+          <div id="selectionSubmit" class="selection-submit">
+            <div><strong id="selectionCount">Choose at least one direction</strong><p class="small">Like and Neutral choices can be used; Dislike choices stay out.</p></div>
+            <button id="generateRecipesBtn" type="button" disabled>${previewMode ? "Preview only" : "Generate recipe drafts"}</button>
+          </div>
+        `;
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+        return cards.length;
+      }
+
+      const previewCards = {
+        research_id: "PORTAL-PREVIEW-001",
+        message: "Select 3-5 flavor cards. These are not final recipes.",
+        flavor_cards: [
+          {
+            candidate_id: "F12",
+            display_title: "Tomato & Parsley Tofu",
+            ingredients: ["tofu", "egg", "lemon", "garlic", "tomato", "black pepper", "onion", "olive oil", "parsley"],
+            why_it_may_taste_good: "Tomato and parsley bring a fresh, herb-forward flavor to the tofu.",
+            cuisine_fit: "Chinese / Mediterranean",
+            question: "Would you like this flavor direction?"
+          },
+          {
+            candidate_id: "F13",
+            display_title: "Bay Leaf & Parsley Tofu",
+            ingredients: ["tofu", "egg", "lemon", "garlic", "bay leaf", "onion", "black pepper", "parsley", "potato"],
+            why_it_may_taste_good: "Bay leaf and parsley bring a fresh, herb-forward flavor to the tofu.",
+            cuisine_fit: "Chinese / Mediterranean",
+            question: "Would you like this flavor direction?"
+          },
+          {
+            candidate_id: "F15",
+            display_title: "Coriander & Ginger Tofu",
+            ingredients: ["tofu", "egg", "lemon", "garlic", "coriander", "ginger", "black pepper", "chili pepper", "onion"],
+            why_it_may_taste_good: "Coriander and ginger bring a warm, aromatic flavor to the tofu.",
+            cuisine_fit: "Chinese / Mediterranean",
+            question: "Would you like this flavor direction?"
+          }
+        ],
+        rejected_count: 23
+      };
+
+      if (previewMode) {
+        hint.textContent = "Previewing returned flavor matches.";
+        renderCards(previewCards);
+      }
+
+      function selectedFlavorCards() {
+        return Array.from(results.querySelectorAll(".card[data-candidate-id]")).flatMap((article) => {
+          const selected = article.querySelector('[data-choice][aria-pressed="true"]');
+          if (!selected || selected.dataset.choice === "Dislike") return [];
+          const source = currentFlavorCards.find((card) => String(card.candidate_id) === article.dataset.candidateId);
+          if (!source) return [];
+          return [{
+            candidate_id: String(source.candidate_id),
+            title: String(source.display_title || source.title || source.candidate_id),
+            ingredients: Array.isArray(source.ingredients) ? source.ingredients : [],
+            rating: selected.dataset.choice.toLowerCase(),
+          }];
+        });
+      }
+
+      function updateSelectionSubmit() {
+        const selected = selectedFlavorCards();
+        const count = document.querySelector("#selectionCount");
+        const generate = document.querySelector("#generateRecipesBtn");
+        if (!count || !generate) return;
+        count.textContent = selected.length
+          ? `${selected.length} flavor direction${selected.length === 1 ? "" : "s"} selected`
+          : "Choose at least one direction";
+        generate.disabled = previewMode || selected.length === 0 || !currentIntakeContext;
+      }
+
+      function maxPrepMinutes(value) {
+        if (value === "15 minutes or less") return 15;
+        if (value === "15-30 minutes") return 30;
+        if (value === "30-60 minutes") return 60;
+        return 45;
+      }
+
+      async function submitFlavorPreferences() {
+        const selected = selectedFlavorCards();
+        const generate = document.querySelector("#generateRecipesBtn");
+        const panel = document.querySelector("#selectionSubmit");
+        if (!selected.length || !currentIntakeContext || !generate || !panel) return;
+        generate.disabled = true;
+        generate.textContent = "Generating and checking…";
+        const hardAvoid = [
+          ...String(currentIntakeContext.avoidedFoods || "").split(","),
+          ...String(currentIntakeContext.allergies || "").split(","),
+        ].map((item) => item.trim()).filter(Boolean);
+        try {
+          const response = await fetch("/api/patient-preference", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              research_id: currentIntakeContext.researchId,
+              selected_cards: selected,
+              recipe_settings: {
+                servings: 2,
+                meal_type: "main meal",
+                language: currentIntakeContext.language || "English",
+                max_prep_minutes: maxPrepMinutes(currentIntakeContext.cookingTime),
+              },
+              hard_avoid_ingredients: hardAvoid,
+            }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || "Recipe workflow could not be started.");
+          panel.classList.add("complete");
+          panel.innerHTML = `
+            <div><strong>${data.workflow_status === "ready_for_dietitian_review" ? "Recipe drafts are ready for care-team review" : "Your choices are queued for additional review"}</strong><p class="small">Nothing is shown as a patient recipe until an authorized reviewer releases one.</p></div>
+            <a href="${escapeHtml(data.patient_recipe_url)}">Check recipe status</a>`;
+        } catch (error) {
+          generate.disabled = false;
+          generate.textContent = "Try generating again";
+          const status = panel.querySelector(".small");
+          if (status) status.textContent = error instanceof Error ? error.message : String(error);
+        }
+      }
+
+      results.addEventListener("click", async (event) => {
+        const choice = event.target.closest("[data-choice]");
+        if (choice) {
+          const group = choice.closest(".card-actions");
+          group.querySelectorAll("[data-choice]").forEach((item) => {
+            const selected = item === choice;
+            item.classList.toggle("selected", selected);
+            item.setAttribute("aria-pressed", String(selected));
+          });
+          updateSelectionSubmit();
+        }
+
+        if (event.target.closest("#generateRecipesBtn")) await submitFlavorPreferences();
+
+        if (event.target.closest("#retryBtn")) {
+          results.classList.add("hidden");
+          hint.textContent = "Please review your answers and try again.";
+        }
+      });
+
+      updateStep(1);
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        }[char]));
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        hint.textContent = "Preparing your flavor matches...";
+        results.classList.add("hidden");
+
+        const payload = {
+          researchId: value("researchId"),
+          completedBy: value("completedBy"),
+          language: value("language"),
+          cuisines: checkedValues("cuisines"),
+          favoriteDishes: value("favoriteDishes"),
+          stapleFoods: value("stapleFoods"),
+          preferredProteins: checkedValues("preferredProteins"),
+          avoidedFoods: value("avoidedFoods"),
+          allergies: value("allergies"),
+          flavorDirections: checkedValues("flavorDirections"),
+          texturePreferences: checkedValues("texturePreferences"),
+          sodiumLimit: value("sodiumLimit"),
+          fluidRestriction: value("fluidRestriction"),
+          potassiumGuidance: value("potassiumGuidance"),
+          saltSubstitute: value("saltSubstitute"),
+          rawSeafood: value("rawSeafood"),
+          ascites: value("ascites"),
+          edema: value("edema"),
+          diabetes: value("diabetes"),
+          ckd: value("ckd"),
+          encephalopathyHistory: value("encephalopathyHistory"),
+          chewingSwallowing: value("chewingSwallowing"),
+          appetite: value("appetite"),
+          earlySatiety: value("earlySatiety"),
+          mealsPerDay: value("mealsPerDay"),
+          eveningSnack: value("eveningSnack"),
+          spiceTolerance: value("spiceTolerance"),
+          spicyDiscomfort: value("spicyDiscomfort"),
+          cookingTime: value("cookingTime"),
+          budgetLevel: value("budgetLevel"),
+          equipment: checkedValues("equipment"),
+          cookingSkill: value("cookingSkill"),
+          groceryAccess: value("groceryAccess"),
+          pantryItems: value("pantryItems"),
+          biggestBarriers: checkedValues("biggestBarriers"),
+          goals: value("goals"),
+          epicureSeedIngredients: [
+            ...checkedValues("preferredProteins").map((item) => item.toLowerCase()),
+            ...value("pantryItems").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean).slice(0, 4),
+          ],
+          safetyFlags: ["sodium restriction active"],
+        };
+        currentIntakeContext = payload;
+
+        try {
+          const response = await fetch("/api/patient-intake", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const text = await response.text();
+          let data = text;
+          try { data = JSON.parse(text); } catch {}
+          if (!response.ok) {
+            console.error("Submission failed", data);
+            throw new Error("The intake could not be submitted right now.");
+          }
+          const cardCount = renderCards(data);
+          hint.textContent = cardCount
+            ? "Your flavor matches are ready."
+            : "This submission needs one more review.";
+        } catch (error) {
+          console.error(error);
+          results.classList.remove("hidden");
+          results.innerHTML = `
+            <div class="result-header">
+              <span class="result-state review-state">Submission not complete</span>
+              <h2>We Could Not Finish This Submission</h2>
+              <p class="small">Your intake has not been sent yet.</p>
+            </div>
+            <div class="notice">Please try again. If this keeps happening, your care team can review the intake manually.</div>
+            <button id="retryBtn" class="retry-button" type="button">Review my answers</button>
+          `;
+          hint.textContent = "Please try again.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

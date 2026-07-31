@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Initial non-approved review queue. These names are not trusted USDA mappings and contain no invented FDC IDs.",
+  "items": [
+    {
+      "canonical_name": "chicken breast",
+      "preparation_state": "raw",
+      "food_form": "boneless skinless meat only",
+      "preferred_terms": ["boneless", "skinless", "raw"],
+      "excluded_terms": ["added solution", "meat and skin", "ground"]
+    },
+    {
+      "canonical_name": "chicken breast",
+      "preparation_state": "cooked, roasted",
+      "food_form": "meat only",
+      "preferred_terms": ["meat only", "cooked", "roasted"],
+      "excluded_terms": ["meat and skin", "roll"]
+    },
+    {
+      "canonical_name": "egg",
+      "preparation_state": "whole, raw",
+      "species_or_variety": "chicken",
+      "preferred_terms": ["whole", "raw", "fresh"],
+      "excluded_terms": ["duck", "goose", "quail", "turkey"]
+    },
+    {
+      "canonical_name": "egg",
+      "preparation_state": "whole, cooked",
+      "requires_preparation_detail": true,
+      "specificity_reason": "Cooking method changes the appropriate FDC record; choose hard-boiled, poached, scrambled, omelet, or fried."
+    },
+    {
+      "canonical_name": "tofu",
+      "preparation_state": "firm",
+      "brand_requirement": "generic_preferred",
+      "requires_coagulant_or_product_detail": true,
+      "specificity_reason": "Firm, extra-firm, silken, calcium-set, nigari-set, and branded tofu are not interchangeable."
+    },
+    {
+      "canonical_name": "salmon",
+      "preparation_state": "raw",
+      "requires_species_detail": true,
+      "specificity_reason": "Species and farmed/wild status must be selected before a stable generic mapping is approved."
+    },
+    {
+      "canonical_name": "salmon",
+      "preparation_state": "cooked",
+      "requires_species_detail": true,
+      "requires_preparation_detail": true,
+      "preferred_terms": ["cooked", "dry heat"],
+      "excluded_terms": ["nuggets"],
+      "specificity_reason": "Species and cooking method must be selected; processed salmon products are not generic salmon."
+    },
+    {
+      "canonical_name": "lentils",
+      "preparation_state": "dry",
+      "food_form": "mature seeds",
+      "preferred_terms": ["lentils", "dry"],
+      "excluded_terms": ["sprouted"]
+    },
+    {
+      "canonical_name": "lentils",
+      "preparation_state": "cooked",
+      "food_form": "mature seeds, boiled",
+      "salt_state": "without salt",
+      "preferred_terms": ["mature seeds", "cooked", "boiled", "without salt"],
+      "excluded_terms": ["with salt", "sprouted", "stir-fried"]
+    },
+    {
+      "canonical_name": "beans",
+      "preparation_state": "cooked without added salt",
+      "requires_species_detail": true,
+      "specificity_reason": "Generic beans must be split into black, pinto, kidney, navy, chickpea, or another explicit variety before mapping."
+    },
+    { "canonical_name": "rice, white", "preparation_state": "dry" },
+    { "canonical_name": "rice, white", "preparation_state": "cooked" },
+    { "canonical_name": "rice, brown", "preparation_state": "dry" },
+    { "canonical_name": "rice, brown", "preparation_state": "cooked" },
+    { "canonical_name": "oats", "preparation_state": "dry, rolled" },
+    { "canonical_name": "mushrooms", "preparation_state": "raw" },
+    { "canonical_name": "tomato", "preparation_state": "raw" },
+    { "canonical_name": "spinach", "preparation_state": "raw" },
+    { "canonical_name": "onion", "preparation_state": "raw" },
+    { "canonical_name": "garlic", "preparation_state": "raw" },
+    { "canonical_name": "ginger", "preparation_state": "raw" },
+    { "canonical_name": "scallion", "preparation_state": "raw" },
+    { "canonical_name": "olive oil", "preparation_state": "as purchased" },
+    { "canonical_name": "sesame oil", "preparation_state": "as purchased" },
+    { "canonical_name": "sesame seeds", "preparation_state": "whole, dried" },
+    { "canonical_name": "lemon juice", "preparation_state": "raw" },
+    { "canonical_name": "lime juice", "preparation_state": "raw" },
+    { "canonical_name": "rice vinegar", "preparation_state": "generic or branded review required" },
+    { "canonical_name": "greek yogurt", "preparation_state": "brand and fat level required" },
+    { "canonical_name": "bread", "preparation_state": "brand required" },
+    { "canonical_name": "tortilla", "preparation_state": "brand required" },
+    { "canonical_name": "canned beans", "preparation_state": "brand and drained state required" },
+    { "canonical_name": "broth", "preparation_state": "brand or homemade recipe required" }
+  ]
+}

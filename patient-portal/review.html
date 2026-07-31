@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Dietitian Review · NourishCare</title>
+    <link rel="stylesheet" href="/review.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#reviewView">Skip to selected review</a>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/review" aria-label="NourishCare review home">
+          <span class="brand-mark">N</span>
+          <span>
+            <strong>NourishCare</strong>
+            <small>Dietitian review</small>
+          </span>
+        </a>
+        <nav class="top-actions" aria-label="Portal navigation">
+          <span class="local-pill"><span aria-hidden="true"></span> Local prototype</span>
+          <a href="/">Patient intake</a>
+          <a href="/recipes">Patient recipe</a>
+          <button id="signOutReview" class="text-button" type="button" hidden>Sign out</button>
+        </nav>
+      </header>
+
+      <main id="authGate" class="auth-gate">
+        <section class="auth-card" aria-labelledby="authTitle">
+          <span class="auth-lock" aria-hidden="true">✓</span>
+          <p class="eyebrow">Local reviewer access</p>
+          <h1 id="authTitle">Unlock dietitian review</h1>
+          <p id="authDescription">Checking local reviewer security…</p>
+          <form id="authForm" hidden>
+            <label for="reviewPassword">Reviewer password</label>
+            <input id="reviewPassword" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required />
+            <label id="confirmPasswordLabel" for="confirmReviewPassword" hidden>Confirm password</label>
+            <input id="confirmReviewPassword" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" hidden />
+            <p id="passwordGuidance" class="auth-guidance"></p>
+            <p id="authError" class="auth-error" role="alert" hidden></p>
+            <button id="submitAuth" class="button primary" type="submit">Continue</button>
+          </form>
+          <p class="auth-safety">Available only on this Mac. Passwords are hashed locally and are never written to browser storage or logs.</p>
+        </section>
+      </main>
+
+      <main id="reviewApp" class="review-layout" hidden>
+        <aside class="queue-panel" aria-label="Review queue">
+          <div class="queue-heading">
+            <div>
+              <p class="eyebrow">Queue</p>
+              <h1>Recipe reviews</h1>
+            </div>
+            <button id="refreshQueue" class="icon-button" type="button" aria-label="Refresh review queue" title="Refresh">↻</button>
+          </div>
+          <p class="queue-note">Deidentified drafts only. Newest evaluation first.</p>
+          <div id="queueFilters" class="queue-filters" aria-label="Review queue filters">
+            <button type="button" data-queue-filter="ready" aria-pressed="true">Ready <span id="readyCount">0</span></button>
+            <button type="button" data-queue-filter="completed" aria-pressed="false">Done <span id="completedCount">0</span></button>
+            <button type="button" data-queue-filter="archive" aria-pressed="false">Archive <span id="archiveCount">0</span></button>
+          </div>
+          <div id="queueList" class="queue-list" aria-live="polite"></div>
+        </aside>
+
+        <section class="workspace" aria-live="polite">
+          <div id="loadingState" class="state-card">
+            <span class="spinner" aria-hidden="true"></span>
+            <div><strong>Loading review data</strong><p>Reading the local evaluation log.</p></div>
+          </div>
+
+          <div id="emptyState" class="state-card" hidden>
+            <span class="state-icon" aria-hidden="true">—</span>
+            <div><strong>No recipe reviews yet</strong><p>Run the synthetic recipe workflow to create an internal review packet.</p></div>
+          </div>
+
+          <div id="errorState" class="state-card error-state" hidden>
+            <span class="state-icon" aria-hidden="true">!</span>
+            <div><strong>Review data is unavailable</strong><p id="errorMessage">Try refreshing the page.</p></div>
+          </div>
+
+          <article id="reviewView" hidden>
+            <header class="review-header">
+              <div>
+                <p class="eyebrow">Internal draft · not patient visible</p>
+                <div class="title-line">
+                  <h2 id="researchId">—</h2>
+                  <span id="reviewStatus" class="status-badge">—</span>
+                </div>
+                <p id="reviewMeta" class="meta-line">—</p>
+              </div>
+              <div class="safety-lockup">
+                <span aria-hidden="true">✓</span>
+                <p><strong>USDA-calculated</strong><small>GPT totals are not used</small></p>
+              </div>
+            </header>
+
+            <section class="summary-strip" aria-label="Validation summary">
+              <div><span id="passingCount">—</span><small>recipes passed</small></div>
+              <div><span id="hardFailCount">—</span><small>hard failures</small></div>
+              <div><span id="profileCount">—</span><small>USDA profiles</small></div>
+              <div><span id="attemptCount">—</span><small>GPT attempts</small></div>
+            </section>
+
+            <div id="decisionNotice" class="decision-notice" hidden></div>
+            <div id="globalIssues" class="issue-banner" hidden></div>
+
+            <div class="recipe-switcher">
+              <p class="eyebrow">Recipe drafts</p>
+              <div id="recipeTabs" class="recipe-tabs" role="tablist" aria-label="Recipe drafts"></div>
+            </div>
+
+            <section id="recipePanel" class="recipe-panel" aria-live="polite"></section>
+
+            <footer class="review-actions">
+              <div>
+                <strong>Record an internal review decision</strong>
+                <p>This does not publish the recipe or grant clinical approval.</p>
+              </div>
+              <div id="reviewDecisionButtons" class="action-buttons">
+                <button class="button secondary" type="button" data-decision="reject_draft">Reject</button>
+                <button class="button secondary" type="button" data-decision="request_changes">Request changes</button>
+                <button class="button primary" type="button" data-decision="accept_draft_for_clinical_review">Accept for release review</button>
+              </div>
+              <button id="releaseRecipe" class="button primary" type="button" hidden>Publish patient preview</button>
+              <a id="patientRecipeLink" class="button link-button" href="#" hidden>Open patient recipe</a>
+            </footer>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="decisionDialog" class="decision-dialog">
+      <form id="decisionForm" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">Internal decision</p><h2 id="decisionTitle">Review draft</h2></div>
+          <button id="closeDialog" class="icon-button" type="button" aria-label="Close">×</button>
+        </div>
+        <p id="decisionContext" class="dialog-context"></p>
+        <label for="decisionNote">Review note <span id="noteRequirement"></span></label>
+        <textarea id="decisionNote" maxlength="1000" placeholder="Add concise, actionable feedback."></textarea>
+        <p class="dialog-safety">Recorded locally and append-only. Patient visibility remains off.</p>
+        <div class="dialog-actions">
+          <button id="cancelDecision" class="button secondary" type="button">Cancel</button>
+          <button id="submitDecision" class="button primary" type="submit">Record decision</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="releaseDialog" class="decision-dialog">
+      <form id="releaseForm" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">Final human gate</p><h2>Publish patient preview</h2></div>
+          <button id="closeReleaseDialog" class="icon-button" type="button" aria-label="Close">×</button>
+        </div>
+        <p id="releaseContext" class="dialog-context"></p>
+        <label for="releaseNote">Patient-facing note <span>Required</span></label>
+        <textarea id="releaseNote" maxlength="1000" required placeholder="Add a short care-team note for the patient."></textarea>
+        <label class="attestation-row">
+          <input id="releaseAttestation" type="checkbox" required />
+          <span>I confirm that I am acting as the authorized reviewer for this local prototype and that this recipe may be shown in the patient preview.</span>
+        </label>
+        <p class="dialog-safety">This creates a new versioned patient-visible snapshot. Source evaluation records remain unchanged.</p>
+        <div class="dialog-actions">
+          <button id="cancelRelease" class="button secondary" type="button">Cancel</button>
+          <button id="submitRelease" class="button primary" type="submit">Confirm publication</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="/review.js" defer></script>
+  </body>
+</html>

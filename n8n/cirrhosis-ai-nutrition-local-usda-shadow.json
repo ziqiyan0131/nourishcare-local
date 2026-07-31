@@ -1,0 +1,501 @@
+[
+  {
+    "updatedAt": "2026-07-15T03:54:58.000Z",
+    "createdAt": "2026-07-09T06:46:31.751Z",
+    "id": "cirrhosis-ai-nutrition-local",
+    "name": "Cirrhosis AI Nutrition V3 - Local Epicure MCP + USDA Shadow",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "content": "Clinical prototype scaffold only. Do not use with PHI or patients until institutional security/privacy review, BAA-covered vendors, dietitian review, and IRB/QI determination. Replace placeholder nodes with approved MCP/OpenAI/FDC integrations.",
+          "height": 260,
+          "width": 500
+        },
+        "id": "e7048ef8-ed01-45bd-849e-24cb9a8e4e84",
+        "name": "READ ME - Prototype Only",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -720,
+          -520
+        ]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "cirrhosis-nutrition-intake",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "id": "f34e4dc4-9bac-42d5-aa5a-49850c47535b",
+        "name": "Patient Intake Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          -720,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const input = $json.body || $json;\nconst forbidden = ['name','first_name','last_name','mrn','medical_record_number','dob','date_of_birth','address','phone','email'];\nconst foundForbidden = forbidden.filter(k => Object.prototype.hasOwnProperty.call(input, k));\nconst researchId = input.research_id || `CIRI-NUTR-${Date.now()}`;\n\nconst patient_profile = {\n  research_id: researchId,\n  age_band: input.age_band || null,\n  sex: input.sex || null,\n  language: input.language || 'English',\n  cultural_food_pattern: input.cultural_food_pattern || [],\n  preferred_dishes: input.preferred_dishes || [],\n  preferred_proteins: input.preferred_proteins || [],\n  avoided_foods: input.avoided_foods || [],\n  allergies: input.allergies || [],\n  cooking_equipment: input.cooking_equipment || [],\n  budget_level: input.budget_level || null,\n  grocery_access: input.grocery_access || null,\n  appetite: input.appetite || null,\n  early_satiety: input.early_satiety || false,\n  caregiver_support: input.caregiver_support || false\n};\n\nconst clinical_profile = {\n  cirrhosis_phenotype: input.cirrhosis_phenotype || null,\n  ascites: input.ascites || false,\n  edema: input.edema || false,\n  hepatic_encephalopathy_history: input.hepatic_encephalopathy_history || null,\n  dry_weight_kg: input.dry_weight_kg || null,\n  ideal_body_weight_kg: input.ideal_body_weight_kg || null,\n  sodium_target_mg_day: input.sodium_target_mg_day || 2000,\n  protein_target_g_day: input.protein_target_g_day || null,\n  calorie_target_kcal_day: input.calorie_target_kcal_day || null,\n  diabetes: input.diabetes || false,\n  ckd: input.ckd || false,\n  eGFR_category: input.eGFR_category || null,\n  potassium_latest: input.potassium_latest || null,\n  sodium_latest: input.sodium_latest || null,\n  creatinine_latest: input.creatinine_latest || null,\n  medications: input.medications || [],\n  nutrition_score: input.nutrition_score || null,\n  frailty_score: input.frailty_score || null\n};\n\nif (foundForbidden.length > 0) {\n  return [{ json: { status: 'rejected_phi_detected', found_forbidden_fields: foundForbidden, message: 'Remove direct identifiers before external AI calls.' } }];\n}\n\nreturn [{ json: { status: 'ok', research_id: researchId, patient_profile, clinical_profile, audit: { step: 'deidentified', timestamp: new Date().toISOString() } } }];"
+        },
+        "id": "d85ccd85-1ff9-462c-87f6-9a66a9aa0978",
+        "name": "Validate + Deidentify",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -480,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const x = $json;\nif (x.status !== 'ok') return [{ json: x }];\n\nconst p = x.patient_profile;\nconst c = x.clinical_profile;\nconst ibw = c.ideal_body_weight_kg || c.dry_weight_kg;\nconst proteinTarget = c.protein_target_g_day || (ibw ? Math.round(1.3 * ibw) : null);\n\nconst hardAvoid = [\n  'soy sauce','fish sauce','oyster sauce','miso','bouillon','broth concentrate',\n  'seasoning packet','processed meat','deli meat','bacon','sausage','ham',\n  'pickled vegetables','salted fish','salted dried shrimp','salt substitute',\n  'potassium chloride','raw shellfish','undercooked shellfish','add salt to taste'\n];\n\nconst clinicalFlags = [];\nif (c.ckd) clinicalFlags.push('renal_flag');\nif ((c.medications || []).join(' ').toLowerCase().includes('spironolactone')) clinicalFlags.push('avoid_potassium_salt_substitute');\nif (c.hepatic_encephalopathy_history && c.hepatic_encephalopathy_history !== 'none') clinicalFlags.push('caregiver_or_simplicity_preferred');\nif (c.ascites || c.edema) clinicalFlags.push('sodium_restriction_active');\n\nconst contract = {\n  research_id: x.research_id,\n  sodium_limit_mg_day: c.sodium_target_mg_day || 2000,\n  sodium_target_mg_per_main_meal: Math.round((c.sodium_target_mg_day || 2000) / 4),\n  protein_target_g_day: proteinTarget,\n  protein_target_g_per_main_meal: proteinTarget ? `${Math.round(proteinTarget/4)}-${Math.round(proteinTarget/3)}` : null,\n  calorie_target_kcal_day: c.calorie_target_kcal_day || null,\n  late_evening_snack_required: true,\n  hard_avoid_ingredients: hardAvoid.concat(p.avoided_foods || [], p.allergies || []),\n  preferred_cuisines: p.cultural_food_pattern || [],\n  preferred_proteins: p.preferred_proteins || [],\n  preferred_dishes: p.preferred_dishes || [],\n  cooking_equipment: p.cooking_equipment || [],\n  budget_level: p.budget_level || null,\n  clinical_flags: clinicalFlags,\n  patient_language: p.language || 'English'\n};\n\nreturn [{ json: { ...x, nutrition_contract: contract, audit: { ...x.audit, step2: 'constraint_contract_created', timestamp2: new Date().toISOString() } } }];"
+        },
+        "id": "023f0f1a-094e-41bd-9f3b-d03b0e4463d0",
+        "name": "Build Clinical Constraint Contract",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -240,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const x = $json;\nif (x.status !== 'ok') return [{ json: x }];\n\nconst contract = x.nutrition_contract || {};\nconst patient = x.patient_profile || {};\n\nconst asArray = (value) => Array.isArray(value) ? value : value ? [value] : [];\nconst clean = (value) => String(value || '').trim();\nconst lower = (value) => clean(value).toLowerCase();\nconst unique = (values) => [...new Set(values.map(clean).filter(Boolean))];\n\nconst hardAvoid = unique([\n  ...asArray(contract.hard_avoid_ingredients),\n  ...asArray(patient.avoided_foods),\n  ...asArray(patient.allergies),\n  'salt',\n  'soy sauce',\n  'oyster sauce',\n  'fish sauce',\n  'msg',\n  'white wine',\n  'rice wine',\n  'beer',\n  'alcohol',\n]).map(lower);\n\nconst proteinSeeds = unique([\n  ...asArray(contract.preferred_proteins),\n  ...asArray(patient.preferred_proteins),\n  'tofu',\n  'egg',\n  'lentil',\n  'chicken',\n]).filter((item) => !hardAvoid.some((avoid) => lower(item).includes(avoid)));\n\nconst aromaticSeeds = [\n  'ginger',\n  'garlic',\n  'scallion',\n  'lemon',\n  'lime',\n  'parsley',\n  'cilantro',\n  'cumin',\n  'coriander',\n  'oregano',\n  'thyme',\n  'tomato',\n  'onion',\n  'shallot',\n].filter((item) => !hardAvoid.some((avoid) => lower(item).includes(avoid)));\n\nconst ingredients = unique([\n  ...proteinSeeds.slice(0, 2),\n  ...aromaticSeeds.slice(0, 3),\n]).slice(0, 5);\n\nreturn [{\n  json: {\n    ...x,\n    epicure_seed_plan: {\n      strategy: 'clinical_low_sodium_seed_plan',\n      attempt: 1,\n      ingredients,\n      avoid_terms: hardAvoid,\n      note: 'Seeds are ingredients for Epicure flavor-pairing search only. Safety filter remains authoritative before patient display.',\n    },\n  },\n}];"
+        },
+        "id": "2fc82974-3120-4b62-ab7a-4dc0e2656be9",
+        "name": "Build Epicure Seed Plan",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          0,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "content": "Epicure MCP is called by the Code node below for this local prototype. The built-in n8n MCP Client was left out because session handling was unstable with this Epicure endpoint.",
+          "height": 260,
+          "width": 520
+        },
+        "id": "0bc8c442-6246-4053-a264-002b9faf40e8",
+        "name": "Replace With Epicure MCP Client",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -40,
+          -420
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const sourceItem = $input.first().json;\nconst endpoint = 'https://epicure-mcp.kaikaku.ai/mcp';\nconst protocolVersion = '2025-03-26';\nconst httpRequest = this.helpers.httpRequest.bind(this);\n\nconst stabilityConfig = {\n  requestTimeoutMs: 12000,\n  maxFreshSessionTriesPerSeed: 4,\n  maxTotalSessionTries: 10,\n  maxTotalElapsedMs: 45000,\n  retryBaseDelayMs: 250,\n  retryMaxDelayMs: 2000,\n};\n\nconst asArray = (value) => Array.isArray(value) ? value : value ? [value] : [];\nconst clean = (value) => String(value || '').trim();\nconst lower = (value) => clean(value).toLowerCase();\nconst unique = (values) => [...new Set(values.map(clean).filter(Boolean))];\nconst sleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));\n\nconst patientProfile = sourceItem.patient_profile || {};\nconst clinicalProfile = sourceItem.clinical_profile || {};\nconst contract = sourceItem.nutrition_contract || {};\nconst seedPlan = sourceItem.epicure_seed_plan || {};\n\nconst stabilityState = {\n  startedAtMs: Date.now(),\n  totalSessionTries: 0,\n  retryEvents: [],\n  failedSeedAttempts: [],\n};\n\nfunction compactMessage(value, limit = 400) {\n  const message = clean(value).replace(/\\s+/g, ' ');\n  return message.length > limit ? message.slice(0, limit) + '…' : message;\n}\n\nfunction createMcpError(message, details = {}) {\n  const error = new Error(compactMessage(message));\n  Object.assign(error, details);\n  return error;\n}\n\nfunction classifyError(error) {\n  if (error && error.epicureCategory) {\n    return {\n      category: error.epicureCategory,\n      retryable: error.retryable === true,\n      statusCode: error.statusCode || null,\n      message: compactMessage(error.message),\n    };\n  }\n\n  const message = compactMessage(error instanceof Error ? error.message : String(error));\n  const normalized = lower(message);\n\n  if (normalized.includes('session not found') || normalized.includes('missing mcp session')) {\n    return { category: 'session_invalid', retryable: true, statusCode: null, message };\n  }\n  if (/timed?\\s*out|timeout|etimedout|abort/.test(normalized)) {\n    return { category: 'timeout', retryable: true, statusCode: null, message };\n  }\n  if (/econnreset|econnrefused|enotfound|socket hang up|network/.test(normalized)) {\n    return { category: 'network_transient', retryable: true, statusCode: null, message };\n  }\n  if (normalized.includes('json') || normalized.includes('parse')) {\n    return { category: 'response_parse_error', retryable: true, statusCode: null, message };\n  }\n\n  return { category: 'unexpected_error', retryable: false, statusCode: null, message };\n}\n\nfunction elapsedMs() {\n  return Date.now() - stabilityState.startedAtMs;\n}\n\nfunction remainingTimeMs() {\n  return Math.max(0, stabilityConfig.maxTotalElapsedMs - elapsedMs());\n}\n\nfunction retryBudgetAvailable() {\n  return (\n    stabilityState.totalSessionTries < stabilityConfig.maxTotalSessionTries &&\n    remainingTimeMs() > 1000\n  );\n}\n\nfunction retryDelayMs(tryIndex) {\n  const exponential = Math.min(\n    stabilityConfig.retryMaxDelayMs,\n    stabilityConfig.retryBaseDelayMs * (2 ** Math.max(0, tryIndex - 1)),\n  );\n  const jitter = 0.75 + Math.random() * 0.5;\n  return Math.max(1, Math.round(exponential * jitter));\n}\n\nconst hardAvoid = unique([\n  ...asArray(seedPlan.avoid_terms),\n  ...asArray(contract.hard_avoid_ingredients),\n  ...asArray(patientProfile.avoided_foods),\n  ...asArray(patientProfile.allergies),\n]).map(lower);\n\nfunction canonicalIngredient(value) {\n  const v = lower(value);\n  const map = {\n    eggs: 'egg',\n    tofu: 'tofu',\n    chicken: 'chicken',\n    fish: 'fish',\n    lentils: 'lentil',\n    beans: 'bean',\n    yogurt: 'yogurt',\n    'greek yogurt': 'yogurt',\n  };\n  return map[v] || v;\n}\n\nlet seeds = unique([\n  ...asArray(seedPlan.ingredients),\n  ...asArray(sourceItem.epicure_seed_ingredients),\n  ...asArray(patientProfile.preferred_proteins),\n].map(canonicalIngredient));\n\nif (seeds.length === 0) {\n  seeds = ['tofu', 'egg', 'ginger'];\n}\n\nif (seeds.length < 3 && !seeds.includes('ginger')) {\n  seeds.push('ginger');\n}\n\nseeds = seeds.slice(0, 4);\n\nfunction seedIsAllowed(seed) {\n  const value = lower(seed);\n  return value && !hardAvoid.some((avoid) => value.includes(avoid));\n}\n\nconst seedAttempts = [];\nfunction addSeedAttempt(values, strategy) {\n  const ingredients = unique(values.map(canonicalIngredient))\n    .filter(seedIsAllowed)\n    .slice(0, 4);\n  const signature = ingredients.join('|');\n\n  if (ingredients.length >= 3 && !seedAttempts.some((attempt) => attempt.signature === signature)) {\n    seedAttempts.push({ ingredients, strategy, signature });\n  }\n}\n\naddSeedAttempt(seeds, 'clinical_seed_plan');\naddSeedAttempt([...seeds.slice(0, 2), 'lemon', 'garlic'], 'low_sodium_acid_aromatic_retry');\naddSeedAttempt([...seeds.slice(0, 2), 'ginger', 'scallion'], 'low_sodium_aromatic_retry');\naddSeedAttempt([...seeds.slice(0, 1), 'lemon', 'parsley', 'cumin'], 'low_sodium_herb_spice_retry');\naddSeedAttempt([...seeds.slice(0, 1), 'tomato', 'basil', 'garlic'], 'low_sodium_tomato_herb_retry');\naddSeedAttempt([...seeds.slice(0, 1), 'lime', 'cilantro', 'cumin'], 'low_sodium_citrus_spice_retry');\naddSeedAttempt([...seeds.slice(0, 1), 'ginger', 'garlic', 'mushroom'], 'low_sodium_umami_aromatic_retry');\naddSeedAttempt(['lemon', 'parsley', 'garlic', 'olive oil'], 'low_sodium_mediterranean_fallback');\naddSeedAttempt(['ginger', 'garlic', 'scallion', 'sesame oil'], 'low_sodium_chinese_aromatic_fallback');\n\nif (seedAttempts.length === 0) {\n  addSeedAttempt(['ginger', 'garlic', 'lemon', 'scallion'], 'default_low_sodium_retry');\n}\n\nconst vegetarianText = lower([\n  ...asArray(patientProfile.dietary_pattern),\n  ...asArray(clinicalProfile.dietary_pattern),\n].join(' '));\n\nconst isVegetarian =\n  vegetarianText.includes('vegetarian') ||\n  vegetarianText.includes('vegan');\n\nfunction parseSseOrJson(text) {\n  const trimmed = String(text || '').trim();\n  const dataLines = trimmed\n    .split('\\n')\n    .filter((line) => line.startsWith('data: '))\n    .map((line) => line.slice(6).trim())\n    .filter((line) => line && line !== '[DONE]');\n\n  const candidates = dataLines.length ? [...dataLines].reverse() : [trimmed];\n  let lastError;\n\n  for (const candidate of candidates) {\n    try {\n      return JSON.parse(candidate);\n    } catch (error) {\n      lastError = error;\n    }\n  }\n\n  throw createMcpError(\n    'Epicure MCP returned an unreadable response: ' + compactMessage(trimmed, 220),\n    {\n      epicureCategory: 'response_parse_error',\n      retryable: true,\n      cause: lastError,\n    },\n  );\n}\n\nfunction readHeader(headers, name) {\n  const wanted = name.toLowerCase();\n  const key = Object.keys(headers || {}).find((candidate) => candidate.toLowerCase() === wanted);\n  const value = key ? headers[key] : undefined;\n\n  if (Array.isArray(value)) {\n    return value[0];\n  }\n\n  return value;\n}\n\nfunction httpErrorDetails(statusCode) {\n  if (statusCode === 408) return { category: 'timeout', retryable: true };\n  if (statusCode === 425) return { category: 'upstream_not_ready', retryable: true };\n  if (statusCode === 429) return { category: 'rate_limited', retryable: true };\n  if (statusCode >= 500) return { category: 'upstream_5xx', retryable: true };\n  return { category: 'http_' + statusCode, retryable: false };\n}\n\nasync function mcpPost(body, sessionId) {\n  const headers = {\n    'Content-Type': 'application/json',\n    Accept: 'application/json, text/event-stream',\n    'MCP-Protocol-Version': protocolVersion,\n  };\n\n  if (sessionId) {\n    headers['mcp-session-id'] = sessionId;\n  }\n\n  let response;\n  try {\n    response = await httpRequest({\n      method: 'POST',\n      url: endpoint,\n      headers,\n      body: JSON.stringify(body),\n      returnFullResponse: true,\n      ignoreHttpStatusErrors: true,\n      timeout: Math.min(stabilityConfig.requestTimeoutMs, Math.max(1000, remainingTimeMs())),\n    });\n  } catch (error) {\n    const classified = classifyError(error);\n    throw createMcpError('Epicure MCP request failed: ' + classified.message, {\n      epicureCategory: classified.category,\n      retryable: classified.retryable,\n      cause: error,\n    });\n  }\n\n  const text = typeof response.body === 'string'\n    ? response.body\n    : JSON.stringify(response.body);\n\n  const responseHeaders = response.headers || {};\n  const responseSessionId = String(readHeader(responseHeaders, 'mcp-session-id') || sessionId || '');\n\n  if (response.statusCode < 200 || response.statusCode >= 300) {\n    const details = httpErrorDetails(response.statusCode);\n    const bodyMessage = compactMessage(text, 260);\n    const sessionInvalid = lower(bodyMessage).includes('session not found');\n    throw createMcpError(\n      'Epicure MCP HTTP ' + response.statusCode + ': ' + bodyMessage,\n      {\n        epicureCategory: sessionInvalid ? 'session_invalid' : details.category,\n        retryable: sessionInvalid || details.retryable,\n        statusCode: response.statusCode,\n      },\n    );\n  }\n\n  const message = parseSseOrJson(text);\n  if (message && message.error) {\n    const rpcMessage = compactMessage(JSON.stringify(message.error), 260);\n    const sessionInvalid = lower(rpcMessage).includes('session not found');\n    throw createMcpError('Epicure MCP JSON-RPC error: ' + rpcMessage, {\n      epicureCategory: sessionInvalid ? 'session_invalid' : 'jsonrpc_error',\n      retryable: sessionInvalid,\n    });\n  }\n\n  return {\n    sessionId: responseSessionId,\n    message,\n    rawText: text,\n  };\n}\n\nfunction requestId(prefix) {\n  return prefix + '-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8);\n}\n\nasync function initializeMcp() {\n  const initialized = await mcpPost({\n    jsonrpc: '2.0',\n    id: requestId('init'),\n    method: 'initialize',\n    params: {\n      protocolVersion,\n      capabilities: {},\n      clientInfo: {\n        name: 'n8n-epicure-code-bridge',\n        version: '0.2.0',\n      },\n    },\n  });\n\n  if (!initialized.sessionId) {\n    throw createMcpError('Epicure MCP initialize response is missing MCP session ID.', {\n      epicureCategory: 'missing_session_id',\n      retryable: true,\n    });\n  }\n\n  return initialized;\n}\n\nasync function callFindPairings(sessionId, attemptSeeds) {\n  return await mcpPost({\n    jsonrpc: '2.0',\n    id: requestId('find_pairings'),\n    method: 'tools/call',\n    params: {\n      name: 'find_pairings',\n      arguments: {\n        ingredients: attemptSeeds,\n        is_vegetarian: isVegetarian,\n      },\n    },\n  }, sessionId);\n}\n\nasync function callFindPairingsWithFreshSession(attemptSeeds, seedAttemptIndex) {\n  let lastError;\n  let triesUsed = 0;\n\n  for (\n    let tryIndex = 1;\n    tryIndex <= stabilityConfig.maxFreshSessionTriesPerSeed;\n    tryIndex += 1\n  ) {\n    if (!retryBudgetAvailable()) {\n      throw createMcpError('Epicure MCP global retry or time budget exhausted.', {\n        epicureCategory: 'retry_budget_exhausted',\n        retryable: false,\n        try_count: triesUsed,\n      });\n    }\n\n    stabilityState.totalSessionTries += 1;\n    triesUsed += 1;\n\n    try {\n      const init = await initializeMcp();\n      const toolCall = await callFindPairings(init.sessionId, attemptSeeds);\n      return {\n        toolCall,\n        try_count: triesUsed,\n      };\n    } catch (error) {\n      const classified = classifyError(error);\n      lastError = error;\n\n      const canRetry = (\n        classified.retryable &&\n        tryIndex < stabilityConfig.maxFreshSessionTriesPerSeed &&\n        retryBudgetAvailable()\n      );\n\n      if (!canRetry) {\n        if (error && typeof error === 'object') error.try_count = triesUsed;\n        throw error;\n      }\n\n      const delayMs = Math.min(retryDelayMs(tryIndex), Math.max(1, remainingTimeMs() - 500));\n      stabilityState.retryEvents.push({\n        seed_attempt: seedAttemptIndex,\n        try_index: tryIndex,\n        category: classified.category,\n        status_code: classified.statusCode,\n        delay_ms: delayMs,\n        message: classified.message,\n      });\n      await sleep(delayMs);\n    }\n  }\n\n  const classified = classifyError(lastError);\n  throw createMcpError('Epicure MCP failed after fresh-session retries: ' + classified.message, {\n    epicureCategory: classified.category,\n    retryable: classified.retryable,\n    try_count: triesUsed,\n  });\n}\n\nfunction parseIngredientList(text) {\n  return unique(String(text || '')\n    .split(',')\n    .map((piece) => piece.replace(/\\([^)]*\\)/g, '').replace(/\\s+\\d+(\\.\\d+)?$/g, '').trim())\n    .filter(Boolean));\n}\n\nconst highSodiumTerms = [\n  'salt',\n  'sea salt',\n  'kosher salt',\n  'soy sauce',\n  'light soy sauce',\n  'dark soy sauce',\n  'oyster sauce',\n  'msg',\n];\n\nconst alcoholTerms = [\n  'alcohol',\n  'wine',\n  'white wine',\n  'red wine',\n  'rice wine',\n  'shaoxing wine',\n  'beer',\n  'mirin',\n  'sake',\n  'liquor',\n];\n\nconst candidates = [];\nconst candidateSignatures = new Set();\nconst mcpAttempts = [];\nconst minimumSafeCards = 3;\nconst maximumEpicureAttempts = Math.min(seedAttempts.length, 8);\n\nfunction addCandidatesFromText(textBlock, attemptSeeds, attemptIndex, strategy) {\n  const connectionsSection = String(textBlock || '').includes('CONNECTIONS')\n    ? String(textBlock || '').split('CONNECTIONS')[1].split('BRIDGES')[0]\n    : String(textBlock || '');\n\n  const connectionLines = connectionsSection\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter((line) =>\n      /^[a-zA-Z][^:]+:\\s/.test(line) &&\n      !line.startsWith('Pairing graph for') &&\n      !line.includes('[') &&\n      !line.includes('->')\n    );\n\n  for (const line of connectionLines) {\n    const separatorIndex = line.indexOf(':');\n    const primary = clean(line.slice(0, separatorIndex));\n    const rest = line.slice(separatorIndex + 1);\n\n    if (!primary || primary.toUpperCase() === primary) {\n      continue;\n    }\n\n    const secondaries = parseIngredientList(rest).slice(0, 4);\n    const ingredients = unique([...attemptSeeds, primary, ...secondaries]);\n    const lowerIngredients = ingredients.map(lower);\n    const signature = lowerIngredients.join('|');\n\n    if (candidateSignatures.has(signature)) {\n      continue;\n    }\n    candidateSignatures.add(signature);\n\n    const containsHardAvoid = hardAvoid.some((avoid) =>\n      lowerIngredients.some((ingredient) => ingredient.includes(avoid))\n    );\n\n    const sodiumRisk = highSodiumTerms.some((term) =>\n      lowerIngredients.some((ingredient) => ingredient.includes(term))\n    ) ? 'high' : 'low';\n\n    const alcoholRisk = alcoholTerms.some((term) =>\n      lowerIngredients.some((ingredient) => ingredient.includes(term))\n    ) ? 'high' : 'low';\n\n    candidates.push({\n      candidate_id: 'F' + String(candidates.length + 1).padStart(2, '0'),\n      title: ingredients.slice(0, 4).join(' + '),\n      ingredients,\n      seed_ingredients: attemptSeeds,\n      primary_ingredient: primary,\n      pairing_ingredients: secondaries,\n      flavor_rationale:\n        'Epicure pairing graph links this primary with bridge ingredients that commonly connect the selected seeds.',\n      cuisine_fit:\n        asArray(patientProfile.cultural_food_pattern).join('/') ||\n        'patient preference adaptable',\n      clinical_status: {\n        hard_avoid_match: containsHardAvoid,\n        sodium_risk: sodiumRisk,\n        alcohol_risk: alcoholRisk,\n      },\n      epicure_attempt: attemptIndex,\n      epicure_seed_strategy: strategy,\n      patient_prompt:\n        'Would you like this flavor direction? like / neutral / dislike',\n    });\n  }\n}\n\nfunction getPatientSafeCandidates() {\n  return candidates.filter((candidate) =>\n    !candidate.clinical_status.hard_avoid_match &&\n    candidate.clinical_status.sodium_risk !== 'high' &&\n    candidate.clinical_status.alcohol_risk !== 'high'\n  );\n}\n\nfor (let index = 0; index < maximumEpicureAttempts; index += 1) {\n  if (!retryBudgetAvailable()) break;\n\n  const attempt = seedAttempts[index];\n\n  try {\n    const result = await callFindPairingsWithFreshSession(attempt.ingredients, index + 1);\n    const toolCall = result.toolCall;\n    const mcpResult = toolCall.message.result || {};\n    const textBlock = (mcpResult.content || [])\n      .filter((part) => part.type === 'text')\n      .map((part) => part.text)\n      .join('\\n\\n');\n\n    mcpAttempts.push({\n      attempt: index + 1,\n      success: true,\n      strategy: attempt.strategy,\n      ingredients: attempt.ingredients,\n      session_id: toolCall.sessionId,\n      try_count: result.try_count,\n      response: mcpResult,\n      text: textBlock,\n    });\n\n    addCandidatesFromText(textBlock, attempt.ingredients, index + 1, attempt.strategy);\n\n    const safeCountAfterAttempt = getPatientSafeCandidates().length;\n    mcpAttempts[mcpAttempts.length - 1].safe_count_after_attempt = safeCountAfterAttempt;\n    mcpAttempts[mcpAttempts.length - 1].raw_count_after_attempt = candidates.length;\n\n    if (safeCountAfterAttempt >= minimumSafeCards) {\n      break;\n    }\n  } catch (error) {\n    const classified = classifyError(error);\n    const failure = {\n      attempt: index + 1,\n      success: false,\n      strategy: attempt.strategy,\n      ingredients: attempt.ingredients,\n      try_count: error && error.try_count ? error.try_count : 0,\n      error_category: classified.category,\n      error_retryable: classified.retryable,\n      error_message: classified.message,\n    };\n    mcpAttempts.push(failure);\n    stabilityState.failedSeedAttempts.push(failure);\n\n    if (!classified.retryable) break;\n  }\n}\n\nconst successfulAttempts = mcpAttempts.filter((attempt) => attempt.success);\nconst latestAttempt = successfulAttempts[successfulAttempts.length - 1] || {};\nconst patientSafeCandidates = getPatientSafeCandidates();\nconst finalMcpStatus = successfulAttempts.length === 0\n  ? 'unavailable_after_retries'\n  : patientSafeCandidates.length >= minimumSafeCards\n    ? 'available'\n    : 'partial_requires_review';\nconst lastFailedAttempt = stabilityState.failedSeedAttempts[stabilityState.failedSeedAttempts.length - 1] || {};\n\nreturn [{\n  json: {\n    ...sourceItem,\n    epicure_mcp_protocol: protocolVersion,\n    epicure_mcp_status: finalMcpStatus,\n    epicure_mcp_session_id: latestAttempt.session_id || '',\n    epicure_mcp_response: latestAttempt.response || {},\n    epicure_mcp_attempts: mcpAttempts.map((attempt) => ({\n      attempt: attempt.attempt,\n      success: attempt.success,\n      strategy: attempt.strategy,\n      ingredients: attempt.ingredients,\n      session_id: attempt.session_id || '',\n      try_count: attempt.try_count,\n      raw_count_after_attempt: attempt.raw_count_after_attempt,\n      safe_count_after_attempt: attempt.safe_count_after_attempt,\n      error_category: attempt.error_category,\n      error_retryable: attempt.error_retryable,\n      error_message: attempt.error_message,\n    })),\n    epicure_mcp_stability: {\n      status: finalMcpStatus,\n      request_timeout_ms: stabilityConfig.requestTimeoutMs,\n      maximum_total_elapsed_ms: stabilityConfig.maxTotalElapsedMs,\n      maximum_total_session_tries: stabilityConfig.maxTotalSessionTries,\n      total_session_tries: stabilityState.totalSessionTries,\n      retry_event_count: stabilityState.retryEvents.length,\n      retry_events: stabilityState.retryEvents,\n      successful_seed_attempts: successfulAttempts.length,\n      failed_seed_attempts: stabilityState.failedSeedAttempts.length,\n      elapsed_ms: elapsedMs(),\n      last_error_category: lastFailedAttempt.error_category || null,\n      degraded_safely: finalMcpStatus !== 'available',\n    },\n    epicure_pairing_graph_text: successfulAttempts\n      .map((attempt) => attempt.text)\n      .join('\\n\\n--- NEXT EPICURE ATTEMPT ---\\n\\n'),\n    epicure_seed_ingredients: seeds,\n    epicure_seed_attempts: seedAttempts.map((attempt) => ({\n      strategy: attempt.strategy,\n      ingredients: attempt.ingredients,\n    })),\n    epicure_candidates_raw: candidates,\n    flavor_cards_for_patient: patientSafeCandidates.map((candidate) => ({\n      candidate_id: candidate.candidate_id,\n      title: candidate.title,\n      ingredients: candidate.ingredients,\n      seed_ingredients: candidate.seed_ingredients,\n      primary_ingredient: candidate.primary_ingredient,\n      pairing_ingredients: candidate.pairing_ingredients,\n      why_it_may_taste_good: candidate.flavor_rationale,\n      cuisine_fit: candidate.cuisine_fit,\n      question: candidate.patient_prompt,\n    })),\n    epicure_parse_summary: {\n      bridge_count: candidates.length,\n      safe_candidate_count: patientSafeCandidates.length,\n      minimum_safe_cards: minimumSafeCards,\n      epicure_seed_attempts_used: mcpAttempts.length,\n      epicure_seed_attempts_available: maximumEpicureAttempts,\n      session_tries_used: stabilityState.totalSessionTries,\n      retry_status: patientSafeCandidates.length >= minimumSafeCards\n        ? 'minimum_safe_cards_met'\n        : finalMcpStatus === 'unavailable_after_retries'\n          ? 'epicure_unavailable_requires_review'\n          : 'needs_review_after_retry_limit',\n      filtered_terms: unique([...hardAvoid, ...highSodiumTerms, ...alcoholTerms]),\n    },\n  },\n}];\n"
+        },
+        "id": "08afc696-1de6-4fd9-b87f-e2a0f51225de",
+        "name": "Epicure MCP Code Node",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          260,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const c = $json.nutrition_contract || {};\nconst avoid = [\n  ...(c.hard_avoid_ingredients || []),\n  ...($json.epicure_seed_plan?.avoid_terms || []),\n  ...($json.patient_profile?.avoided_foods || []),\n  ...($json.patient_profile?.allergies || []),\n].map((item) => String(item || '').trim().toLowerCase()).filter(Boolean);\n\nconst highSodiumTerms = [\n  'salt',\n  'sea salt',\n  'kosher salt',\n  'soy sauce',\n  'light soy sauce',\n  'dark soy sauce',\n  'oyster sauce',\n  'msg',\n];\n\nconst alcoholTerms = [\n  'alcohol',\n  'wine',\n  'white wine',\n  'red wine',\n  'rice wine',\n  'shaoxing wine',\n  'beer',\n  'mirin',\n  'sake',\n  'liquor',\n];\n\nconst raw = $json.epicure_candidates_raw || $json.epicure_candidates || [];\nconst accepted = [];\nconst rejected = [];\n\nfunction hasAnyTerm(ingredients, terms) {\n  return terms.filter((term) =>\n    ingredients.some((ingredient) => ingredient.includes(term))\n  );\n}\n\nfor (const cand of raw) {\n  const ingredients = (cand.ingredients || [])\n    .map((item) => String(item || '').trim().toLowerCase())\n    .filter(Boolean);\n\n  const hardAvoidHits = hasAnyTerm(ingredients, avoid);\n  const sodiumHits = hasAnyTerm(ingredients, highSodiumTerms);\n  const alcoholHits = hasAnyTerm(ingredients, alcoholTerms);\n\n  const clinicalStatus = cand.clinical_status || {};\n  const reasons = [\n    ...hardAvoidHits.map((term) => `hard_avoid:${term}`),\n    ...sodiumHits.map((term) => `high_sodium:${term}`),\n    ...alcoholHits.map((term) => `alcohol:${term}`),\n  ];\n\n  if (clinicalStatus.hard_avoid_match) reasons.push('clinical_status:hard_avoid_match');\n  if (clinicalStatus.sodium_risk === 'high' || cand.sodium_risk === 'high') reasons.push('clinical_status:high_sodium_risk');\n  if (clinicalStatus.alcohol_risk === 'high' || cand.alcohol_risk === 'high') reasons.push('clinical_status:alcohol_risk');\n\n  const uniqueReasons = [...new Set(reasons)];\n\n  if (uniqueReasons.length > 0) {\n    rejected.push({\n      ...cand,\n      rejection_reasons: uniqueReasons,\n    });\n  } else {\n    accepted.push({\n      ...cand,\n      status: 'patient_selectable_flavor_card',\n    });\n  }\n}\n\nreturn [{\n  json: {\n    ...$json,\n    flavor_cards_for_patient: accepted,\n    rejected_flavor_candidates: rejected,\n    safety_filter_summary: {\n      accepted: accepted.length,\n      rejected: rejected.length,\n      blocked_terms: [...new Set([...avoid, ...highSodiumTerms, ...alcoholTerms])],\n    },\n  },\n}];\n"
+        },
+        "id": "55ae730f-3fcf-4378-98c8-e17dfd874cd7",
+        "name": "Safety Filter Flavor Candidates",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          520,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const sourceCards = $json.flavor_cards_for_patient || [];\n\nconst clean = (value) => String(value || '').trim();\nconst lower = (value) => clean(value).toLowerCase();\nconst unique = (values) => [...new Set(values.map(clean).filter(Boolean))];\n\nconst proteinTerms = [\n  'tofu',\n  'egg',\n  'chicken',\n  'fish',\n  'shrimp',\n  'turkey',\n  'yogurt',\n  'bean',\n  'lentil',\n];\n\nconst backgroundTerms = new Set([\n  'oil',\n  'olive oil',\n  'canola oil',\n  'water',\n  'black pepper',\n  'white pepper',\n  'onion',\n  'garlic',\n]);\n\nfunction titleCase(value) {\n  return clean(value)\n    .split(/\\s+/)\n    .map((word) => word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : '')\n    .join(' ');\n}\n\nfunction isProtein(value) {\n  const ingredient = lower(value);\n  return proteinTerms.some((term) => ingredient === term || ingredient.includes(term));\n}\n\nfunction cardFeatures(card) {\n  const ingredients = unique(card.ingredients || []);\n  const anchor = ingredients.find(isProtein) || '';\n  const structured = unique([\n    card.primary_ingredient,\n    ...(card.pairing_ingredients || []),\n  ]);\n  const fallback = ingredients.filter((ingredient) => !isProtein(ingredient));\n  const featured = unique([...structured, ...fallback])\n    .filter((ingredient) => !backgroundTerms.has(lower(ingredient)))\n    .filter((ingredient) => lower(ingredient) !== lower(anchor))\n    .slice(0, 2);\n\n  return {\n    anchor,\n    featured: featured.length ? featured : fallback.slice(0, 2),\n  };\n}\n\nfunction flavorProfile(featured) {\n  const text = featured.map(lower).join(' ');\n  if (/lemon|lime|orange|citrus/.test(text)) return 'a bright, fresh lift';\n  if (/ginger|scallion|shallot/.test(text)) return 'a warm, aromatic flavor';\n  if (/parsley|cilantro|coriander|basil|oregano|thyme/.test(text)) return 'a fresh, herb-forward flavor';\n  if (/cumin|paprika|chili|pepper/.test(text)) return 'a gently spiced flavor';\n  if (/tomato/.test(text)) return 'a savory, bright flavor';\n  if (/mushroom/.test(text)) return 'a deeper savory flavor';\n  return 'a balanced, layered flavor';\n}\n\nconst titleCounts = new Map();\nconst cards = sourceCards.slice(0, 5).map((card) => {\n  const { anchor, featured } = cardFeatures(card);\n  const featureTitle = featured.map(titleCase).join(' & ') || 'Balanced Flavor';\n  const baseTitle = anchor\n    ? `${featureTitle} ${titleCase(anchor)}`\n    : `${featureTitle} Direction`;\n  const titleCount = (titleCounts.get(baseTitle) || 0) + 1;\n  titleCounts.set(baseTitle, titleCount);\n  const displayTitle = titleCount === 1 ? baseTitle : `${baseTitle} ${titleCount}`;\n  const featureNames = featured.map(titleCase).join(' and ') || 'These ingredients';\n  const anchorName = anchor ? `the ${titleCase(anchor).toLowerCase()}` : 'the main ingredients';\n\n  return {\n    candidate_id: card.candidate_id,\n    display_title: displayTitle,\n    ingredients: card.ingredients,\n    why_it_may_taste_good: `${featureNames} bring ${flavorProfile(featured)} to ${anchorName}.`,\n    cuisine_fit: card.cuisine_fit,\n    question: 'How does this flavor direction sound? like / neutral / dislike',\n  };\n});\n\nreturn [{\n  json: {\n    research_id: $json.research_id,\n    message: cards.length\n      ? 'Choose the flavor directions that sound good to you. These are not final recipes.'\n      : 'No patient-facing flavor cards are ready. Clinical review is needed.',\n    flavor_cards: cards,\n    rejected_count: ($json.rejected_flavor_candidates || []).length,\n  },\n}];\n"
+        },
+        "id": "4f0225ff-50af-4501-8558-b7506589837c",
+        "name": "Build Patient Flavor Cards",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          780,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{$json}}",
+          "options": {}
+        },
+        "id": "34df4030-9995-422f-8acd-5f2db1cac91e",
+        "name": "Respond With Flavor Cards",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1,
+        "position": [
+          1040,
+          -120
+        ]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "cirrhosis-nutrition-preference-selection",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "id": "0097de01-cf9b-4738-ba27-32b01317311a",
+        "name": "Patient Preference Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          -720,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const input = $json.body || $json;\nconst research_id = input.research_id;\nconst selected = input.selected_candidate_ids || input.selected_cards || [];\nif (!research_id || selected.length === 0) {\n  return [{ json: { status: 'error', message: 'research_id and selected_candidate_ids are required.' } }];\n}\nreturn [{ json: { status: 'ok', research_id, selected_candidate_ids: selected, patient_comments: input.patient_comments || {}, timestamp: new Date().toISOString() } }];"
+        },
+        "id": "50eee27b-8215-4a5f-afe5-d2ed84e67972",
+        "name": "Validate Patient Selection",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -480,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const x = $json;\nconst prompt = `Draft dietitian-reviewable recipe candidates for a cirrhosis nutrition workflow.\nSelected flavor candidate IDs: ${JSON.stringify(x.selected_candidate_ids)}\nPatient comments: ${JSON.stringify(x.patient_comments)}\n\nRules:\n- Do not provide final medical advice.\n- Do not claim the recipes are approved.\n- Do not add soy sauce, fish sauce, oyster sauce, miso, bouillon, seasoning packets, processed meat, cured meat, pickled foods, salty cheese, potassium salt substitutes, or raw shellfish.\n- Include ingredients with quantities and gram estimates when possible.\n- Generate 3 recipe drafts.\n- Include sodium-risk notes, protein strategy, cooking steps, and items requiring dietitian verification.\nReturn JSON only.`;\nreturn [{ json: { ...x, openai_request: { endpoint: 'https://api.openai.com/v1/responses', model: 'REPLACE_WITH_APPROVED_MODEL', prompt } } }];"
+        },
+        "id": "e972220a-ffde-43e0-bbe7-93d9685bd474",
+        "name": "Build Recipe Drafting Prompt",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -240,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "content": "Replace the next placeholder with OpenAI node or HTTP Request to /v1/responses. Use only deidentified research IDs unless institutionally approved for PHI with appropriate agreements. Keep output JSON only.",
+          "height": 240,
+          "width": 520
+        },
+        "id": "5cdcd5a1-3971-4e65-a184-c2ef67a668ba",
+        "name": "Replace With OpenAI Responses API",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -280,
+          70
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// PROTOTYPE PLACEHOLDER.\n// Replace this node with an OpenAI node or HTTP Request node to /v1/responses after institutional approval and BAA review if PHI is used.\nconst drafts = [\n  {recipe_id:'R01', title:'Ginger-Scallion Tofu and Egg Bowl', meal_type:'dinner', ingredients:[{item:'firm tofu', amount:'150 g'}, {item:'egg', amount:'1 large'}, {item:'ginger', amount:'1 tsp'}, {item:'scallion', amount:'2 tbsp'}, {item:'rice vinegar', amount:'1 tbsp'}, {item:'sesame oil', amount:'1 tsp'}], steps:['Press tofu briefly.', 'Pan-sear tofu without added salt.', 'Scramble egg and combine with aromatics.', 'Finish with vinegar and sesame oil.'], requires_dietitian_verification:['exact tofu brand sodium','serving size','protein estimate']},\n  {recipe_id:'R02', title:'Lemon Garlic Mushroom Chicken', meal_type:'dinner', ingredients:[{item:'chicken breast', amount:'120 g cooked'}, {item:'mushroom', amount:'100 g'}, {item:'lemon juice', amount:'1 tbsp'}, {item:'garlic', amount:'1 clove'}, {item:'parsley', amount:'2 tbsp'}], steps:['Sear chicken using no-added-salt method.', 'Brown mushrooms for umami.', 'Finish with lemon and parsley.'], requires_dietitian_verification:['chicken weight cooked vs raw','calories','sodium from any packaged ingredients']}\n];\nreturn [{ json: { ...$json, recipe_drafts: drafts } }];"
+        },
+        "id": "e325db86-9ab4-47ce-a2ef-b1f6a5ff5490",
+        "name": "Mock Recipe Drafts Placeholder",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          20,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// PROTOTYPE PLACEHOLDER.\n// Replace with USDA FoodData Central search/detail calls and a curated ingredient mapping table.\nconst drafts = $json.recipe_drafts || [];\nconst estimates = drafts.map((r, i) => ({\n  recipe_id: r.recipe_id,\n  sodium_mg_estimate: null,\n  protein_g_estimate: null,\n  kcal_estimate: null,\n  potassium_mg_estimate: null,\n  confidence: 'not_calculated_in_scaffold',\n  calculation_notes: 'Integrate FDC API + brand-label mapping before clinical use.'\n}));\nreturn [{ json: { ...$json, nutrition_estimates: estimates } }];"
+        },
+        "id": "cbd5c38d-a551-4373-99c8-f085d0821a9c",
+        "name": "Nutrition Calculation Placeholder",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          280,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const drafts = $json.recipe_drafts || [];\nconst estimates = $json.nutrition_estimates || [];\nconst hardAvoid = ['soy sauce','fish sauce','oyster sauce','miso','bouillon','salt substitute','potassium chloride','raw shellfish','bacon','sausage','deli meat','ham','pickled'];\nconst checks = drafts.map(r => {\n  const text = JSON.stringify(r).toLowerCase();\n  const hits = hardAvoid.filter(x => text.includes(x));\n  const est = estimates.find(e => e.recipe_id === r.recipe_id) || {};\n  const hard_fails = [];\n  if (hits.length) hard_fails.push({type:'prohibited_ingredient', hits});\n  if (est.sodium_mg_estimate === null) hard_fails.push({type:'nutrition_not_calculated'});\n  if ((r.ingredients || []).some(ing => !ing.amount)) hard_fails.push({type:'missing_ingredient_quantity'});\n  return { recipe_id: r.recipe_id, hard_fails, soft_flags: r.requires_dietitian_verification || [] };\n});\nreturn [{ json: { ...$json, automated_qc: checks } }];"
+        },
+        "id": "497f77ad-8a27-47e9-83e3-3f41e8ba8081",
+        "name": "Automated QC Rule Check",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          540,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const packet = {\n  research_id: $json.research_id,\n  packet_type: 'dietitian_review_required',\n  recipe_drafts: $json.recipe_drafts || [],\n  nutrition_estimates: $json.nutrition_estimates || [],\n  automated_qc: $json.automated_qc || [],\n  dietitian_requested_actions: ['approve','approve_with_modifications','reject','specify_reason','provide_final_patient_facing_comment'],\n  hepatologist_escalation_needed: false,\n  generated_at: new Date().toISOString()\n};\nreturn [{ json: { ...$json, dietitian_review_packet: packet } }];"
+        },
+        "id": "9e5d123a-0cbd-4712-8665-bd3e21daaa2e",
+        "name": "Build Dietitian Review Packet",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          800,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "content": "Production options: Send secure email, create REDCap record, create review task, or insert into institutional dashboard. Do not send identifiable patient data through non-approved channels.",
+          "height": 220,
+          "width": 520
+        },
+        "id": "01ee7502-d8dd-40fc-b138-78ab1254f0e7",
+        "name": "Send Dietitian Review Packet Placeholder",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          760,
+          650
+        ]
+      },
+      {
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ {research_id: $json.research_id, status: 'dietitian_review_packet_created', packet: $json.dietitian_review_packet} }}",
+          "options": {}
+        },
+        "id": "cc76aae6-10ca-4e8c-95af-4b6ea170795b",
+        "name": "Respond Packet Created",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1,
+        "position": [
+          1060,
+          360
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const source = $input.first().json;\nconst cards = Array.isArray(source.flavor_cards_for_patient)\n  ? source.flavor_cards_for_patient.slice(0, 10)\n  : [];\nconst requestBody = {\n  research_id: String(source.research_id || ''),\n  source: 'n8n_post_safety_filter_flavor_cards',\n  cards: cards.map((card, index) => ({\n    candidate_id: String(card.candidate_id || `card-${index + 1}`),\n    ingredients: Array.isArray(card.ingredients)\n      ? card.ingredients.map((item) => String(item || '').trim()).filter(Boolean).slice(0, 20)\n      : [],\n  })),\n};\nconst startedAt = Date.now();\n\ntry {\n  const observation = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'http://host.docker.internal:3010/v1/shadow/evaluate',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify(requestBody),\n    json: true,\n    timeout: 2500,\n  });\n  return [{\n    json: {\n      research_id: requestBody.research_id,\n      usda_shadow: {\n        ...observation,\n        n8n_status: 'observed_non_blocking',\n        elapsed_ms: Date.now() - startedAt,\n      },\n    },\n  }];\n} catch (error) {\n  return [{\n    json: {\n      research_id: requestBody.research_id,\n      usda_shadow: {\n        status: 'unavailable_non_blocking',\n        mode: 'shadow_observation_only',\n        affects_patient_response: false,\n        nutrition_calculated: false,\n        elapsed_ms: Date.now() - startedAt,\n        error_category: 'usda_shadow_transport_error',\n        error_message: String(error?.message || error).replace(/api_key=[^&\\s]+/gi, 'api_key=<redacted>').slice(0, 300),\n      },\n    },\n  }];\n}\n"
+        },
+        "id": "a91cb5b6-4f61-4bb3-a840-5a51fc592cf7",
+        "name": "USDA Nutrition Shadow Mode",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          780,
+          100
+        ],
+        "notesInFlow": true,
+        "notes": "Non-blocking shadow observation only. Receives deidentified research_id and post-safety-filter ingredient names. Does not alter the patient response."
+      }
+    ],
+    "connections": {
+      "Patient Intake Webhook": {
+        "main": [
+          [
+            {
+              "node": "Validate + Deidentify",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Validate + Deidentify": {
+        "main": [
+          [
+            {
+              "node": "Build Clinical Constraint Contract",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Clinical Constraint Contract": {
+        "main": [
+          [
+            {
+              "node": "Build Epicure Seed Plan",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Safety Filter Flavor Candidates": {
+        "main": [
+          [
+            {
+              "node": "Build Patient Flavor Cards",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "USDA Nutrition Shadow Mode",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Patient Flavor Cards": {
+        "main": [
+          [
+            {
+              "node": "Respond With Flavor Cards",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Patient Preference Webhook": {
+        "main": [
+          [
+            {
+              "node": "Validate Patient Selection",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Validate Patient Selection": {
+        "main": [
+          [
+            {
+              "node": "Build Recipe Drafting Prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Recipe Drafting Prompt": {
+        "main": [
+          [
+            {
+              "node": "Mock Recipe Drafts Placeholder",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mock Recipe Drafts Placeholder": {
+        "main": [
+          [
+            {
+              "node": "Nutrition Calculation Placeholder",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Nutrition Calculation Placeholder": {
+        "main": [
+          [
+            {
+              "node": "Automated QC Rule Check",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Automated QC Rule Check": {
+        "main": [
+          [
+            {
+              "node": "Build Dietitian Review Packet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Dietitian Review Packet": {
+        "main": [
+          [
+            {
+              "node": "Respond Packet Created",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Epicure Seed Plan": {
+        "main": [
+          [
+            {
+              "node": "Epicure MCP Code Node",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Epicure MCP Code Node": {
+        "main": [
+          [
+            {
+              "node": "Safety Filter Flavor Candidates",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": false,
+      "description": "Importable scaffold with placeholder nodes for Epicure MCP, OpenAI, nutrition database, and dietitian review."
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionCounter": 5,
+    "triggerCount": 2,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-07-09T06:46:31.754Z",
+        "createdAt": "2026-07-09T06:46:31.754Z",
+        "role": "workflow:owner",
+        "workflowId": "cirrhosis-ai-nutrition-local",
+        "projectId": "jhzmqLaw1NckoEu5",
+        "project": {
+          "updatedAt": "2026-07-09T06:43:33.966Z",
+          "createdAt": "2026-07-09T06:22:45.419Z",
+          "id": "jhzmqLaw1NckoEu5",
+          "name": "Local NourishCare Project",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "302408d3-018a-465c-a75a-b69edbdb714a"
+        }
+      }
+    ]
+  }
+]

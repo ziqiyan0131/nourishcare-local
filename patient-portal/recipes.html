@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Your Recipe · NourishCare</title>
+    <link rel="stylesheet" href="/recipes.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#lookupForm">Skip to recipe lookup</a>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/"><span>N</span><span><strong>NourishCare</strong><small>Liver nutrition</small></span></a>
+        <nav aria-label="Patient navigation"><span class="secure-badge"><i aria-hidden="true"></i> Care-team reviewed</span><a href="/">Food preferences</a></nav>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">Your nutrition plan</p>
+        <h1>Care-team reviewed recipes</h1>
+        <p>Use the same patient or study ID from your food-preference check-in.</p>
+      </section>
+
+      <form id="lookupForm" class="lookup-form">
+        <label for="researchId">Patient or study ID</label>
+        <div><input id="researchId" autocomplete="off" required /><button type="submit">Check status</button></div>
+        <p>Please do not enter your name or medical record number.</p>
+      </form>
+
+      <section id="statusCard" class="status-card" hidden></section>
+      <article id="recipeView" class="recipe-view" hidden></article>
+    </main>
+    <script src="/recipes.js" defer></script>
+  </body>
+</html>

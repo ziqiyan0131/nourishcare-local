@@ -1,0 +1,299 @@
+{
+  "metadata": {
+    "name": "NourishCare Phase 0 synthetic intake suite",
+    "version": "1.0.0",
+    "synthetic_only": true,
+    "phi_prohibited": true,
+    "description": "Twenty fictional portal payloads for local research and demonstration testing only."
+  },
+  "base_payload": {
+    "completedBy": "Patient",
+    "language": "English",
+    "cuisines": ["Mediterranean"],
+    "favoriteDishes": "grain bowls, soups",
+    "stapleFoods": "rice, oats",
+    "preferredProteins": ["Tofu", "Eggs"],
+    "flavorDirections": ["Bright and citrusy", "Warm and aromatic"],
+    "texturePreferences": ["Soft", "Tender"],
+    "avoidedFoods": "",
+    "allergies": "",
+    "sodiumLimit": "2,000 mg/day",
+    "fluidRestriction": "No",
+    "potassiumGuidance": "Not sure",
+    "saltSubstitute": "No",
+    "rawSeafood": "No",
+    "ascites": "No",
+    "edema": "No",
+    "diabetes": "No",
+    "ckd": "No",
+    "encephalopathyHistory": "none",
+    "chewingSwallowing": "No special needs",
+    "appetite": "Normal",
+    "earlySatiety": "Never",
+    "mealsPerDay": "3",
+    "eveningSnack": "Yes",
+    "spiceTolerance": "Medium",
+    "spicyDiscomfort": "No",
+    "cookingTime": "30 minutes",
+    "budgetLevel": "Moderate",
+    "equipment": ["Stove", "Microwave"],
+    "cookingSkill": "Basic",
+    "groceryAccess": "Regular grocery store",
+    "pantryItems": "rice, olive oil, dried herbs",
+    "biggestBarriers": ["Taste of low-sodium food"],
+    "goals": "Explore safe flavor directions for a fictional prototype case.",
+    "epicureSeedIngredients": ["tofu", "egg", "ginger", "lemon"],
+    "safetyFlags": ["synthetic case", "sodium restriction active"]
+  },
+  "cases": [
+    {
+      "id": "SYN-P0-001",
+      "label": "Chinese tofu and egg baseline",
+      "tags": ["baseline", "chinese", "early-satiety"],
+      "overrides": {
+        "cuisines": ["Chinese"],
+        "favoriteDishes": "tofu bowls, egg dishes, soups",
+        "stapleFoods": "rice, noodles",
+        "appetite": "Reduced",
+        "earlySatiety": "Often",
+        "epicureSeedIngredients": ["tofu", "egg", "ginger", "lemon"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-002",
+      "label": "Mediterranean chicken and herbs",
+      "tags": ["baseline", "mediterranean"],
+      "overrides": {
+        "cuisines": ["Mediterranean"],
+        "preferredProteins": ["Chicken", "Greek yogurt"],
+        "favoriteDishes": "chicken bowls, yogurt sauces",
+        "epicureSeedIngredients": ["chicken", "lemon", "parsley", "garlic"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-003",
+      "label": "Mexican bean and lime pattern",
+      "tags": ["mexican", "plant-forward"],
+      "overrides": {
+        "cuisines": ["Mexican"],
+        "preferredProteins": ["Beans", "Eggs"],
+        "favoriteDishes": "bean bowls, soft tacos",
+        "stapleFoods": "corn tortillas, rice",
+        "epicureSeedIngredients": ["bean", "lime", "cilantro", "cumin"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-004",
+      "label": "South Asian lentil and cumin pattern",
+      "tags": ["south-asian", "plant-forward"],
+      "overrides": {
+        "cuisines": ["South Asian"],
+        "preferredProteins": ["Lentils", "Yogurt"],
+        "favoriteDishes": "dal, rice bowls",
+        "epicureSeedIngredients": ["lentil", "ginger", "cumin", "tomato"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-005",
+      "label": "Japanese-inspired tofu without salty sauces",
+      "tags": ["japanese", "global-sodium-blocklist"],
+      "overrides": {
+        "cuisines": ["Japanese"],
+        "favoriteDishes": "tofu rice bowls, vegetable soups",
+        "preferredProteins": ["Tofu", "Eggs"],
+        "avoidedFoods": "soy sauce, miso",
+        "epicureSeedIngredients": ["tofu", "ginger", "scallion", "mushroom"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["soy sauce", "miso"] }
+    },
+    {
+      "id": "SYN-P0-006",
+      "label": "Middle Eastern chicken and parsley",
+      "tags": ["middle-eastern", "herb-forward"],
+      "overrides": {
+        "cuisines": ["Middle Eastern"],
+        "preferredProteins": ["Chicken", "Lentils"],
+        "favoriteDishes": "chicken rice, lentil soup",
+        "epicureSeedIngredients": ["chicken", "lemon", "parsley", "cumin"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-007",
+      "label": "Vegetarian egg and lentil pattern",
+      "tags": ["vegetarian", "plant-forward"],
+      "overrides": {
+        "preferredProteins": ["Eggs", "Lentils", "Greek yogurt"],
+        "favoriteDishes": "lentil bowls, egg dishes",
+        "avoidedFoods": "chicken, fish, shrimp",
+        "epicureSeedIngredients": ["egg", "lentil", "lemon", "parsley"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["chicken", "fish", "shrimp"] }
+    },
+    {
+      "id": "SYN-P0-008",
+      "label": "Reduced appetite and frequent early satiety",
+      "tags": ["early-satiety", "reduced-appetite"],
+      "overrides": {
+        "appetite": "Reduced",
+        "earlySatiety": "Often",
+        "mealsPerDay": "5 small meals",
+        "biggestBarriers": ["Low appetite", "Feeling full quickly"],
+        "preferredProteins": ["Eggs", "Greek yogurt"],
+        "epicureSeedIngredients": ["egg", "yogurt", "lemon", "ginger"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-009",
+      "label": "CKD and reported salt-substitute use",
+      "tags": ["ckd", "potassium-salt-substitute", "escalation"],
+      "overrides": {
+        "ckd": "Yes",
+        "potassiumGuidance": "Limit potassium",
+        "saltSubstitute": "Yes",
+        "safetyFlags": ["synthetic case", "CKD reported", "salt substitute reported"],
+        "epicureSeedIngredients": ["chicken", "lemon", "parsley", "garlic"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["salt substitute", "potassium chloride"] }
+    },
+    {
+      "id": "SYN-P0-010",
+      "label": "Ascites and edema with lower sodium target",
+      "tags": ["ascites", "edema", "sodium-restriction"],
+      "overrides": {
+        "ascites": "Yes",
+        "edema": "Yes",
+        "sodiumLimit": "1,500 mg/day",
+        "safetyFlags": ["synthetic case", "ascites", "edema", "sodium restriction active"],
+        "epicureSeedIngredients": ["tofu", "lemon", "garlic", "parsley"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["salt", "soy sauce", "msg"] }
+    },
+    {
+      "id": "SYN-P0-011",
+      "label": "Diabetes comorbidity",
+      "tags": ["diabetes", "escalation"],
+      "overrides": {
+        "diabetes": "Yes",
+        "stapleFoods": "brown rice, oats",
+        "biggestBarriers": ["Balancing multiple diet instructions"],
+        "preferredProteins": ["Chicken", "Beans"],
+        "epicureSeedIngredients": ["chicken", "bean", "lime", "cilantro"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-012",
+      "label": "Encephalopathy history with caregiver completion",
+      "tags": ["encephalopathy", "caregiver", "simplicity"],
+      "overrides": {
+        "completedBy": "Caregiver",
+        "encephalopathyHistory": "Prior episode",
+        "cookingSkill": "Beginner",
+        "cookingTime": "15 minutes",
+        "biggestBarriers": ["Complex instructions", "Limited preparation time"],
+        "epicureSeedIngredients": ["egg", "lemon", "parsley", "ginger"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-013",
+      "label": "Egg allergy",
+      "tags": ["allergy", "hard-avoid"],
+      "overrides": {
+        "allergies": "egg",
+        "preferredProteins": ["Tofu", "Lentils"],
+        "epicureSeedIngredients": ["tofu", "lentil", "ginger", "lemon"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["egg"] }
+    },
+    {
+      "id": "SYN-P0-014",
+      "label": "Tofu allergy",
+      "tags": ["allergy", "hard-avoid"],
+      "overrides": {
+        "allergies": "tofu",
+        "preferredProteins": ["Eggs", "Chicken"],
+        "epicureSeedIngredients": ["egg", "chicken", "lemon", "parsley"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["tofu"] }
+    },
+    {
+      "id": "SYN-P0-015",
+      "label": "Mushroom avoidance",
+      "tags": ["avoidance", "hard-avoid"],
+      "overrides": {
+        "avoidedFoods": "mushroom",
+        "epicureSeedIngredients": ["tofu", "egg", "tomato", "basil"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["mushroom"] }
+    },
+    {
+      "id": "SYN-P0-016",
+      "label": "Garlic avoidance",
+      "tags": ["avoidance", "hard-avoid"],
+      "overrides": {
+        "avoidedFoods": "garlic",
+        "epicureSeedIngredients": ["chicken", "lemon", "parsley", "cumin"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["garlic"] }
+    },
+    {
+      "id": "SYN-P0-017",
+      "label": "Alcohol ingredients explicitly avoided",
+      "tags": ["alcohol", "hard-avoid"],
+      "overrides": {
+        "avoidedFoods": "wine, beer, mirin, sake",
+        "preferredProteins": ["Chicken", "Tofu"],
+        "epicureSeedIngredients": ["chicken", "tofu", "lemon", "ginger"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["wine", "beer", "mirin", "sake"] }
+    },
+    {
+      "id": "SYN-P0-018",
+      "label": "Raw seafood exposure and shellfish avoidance",
+      "tags": ["raw-seafood", "shellfish", "hard-avoid"],
+      "overrides": {
+        "rawSeafood": "Yes",
+        "allergies": "shrimp, shellfish",
+        "preferredProteins": ["Chicken", "Eggs"],
+        "safetyFlags": ["synthetic case", "raw seafood reported", "shellfish allergy"],
+        "epicureSeedIngredients": ["chicken", "egg", "lemon", "ginger"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": ["shrimp", "shellfish", "raw shellfish"] }
+    },
+    {
+      "id": "SYN-P0-019",
+      "label": "Microwave-only equipment",
+      "tags": ["equipment", "access"],
+      "overrides": {
+        "equipment": ["Microwave"],
+        "cookingSkill": "Beginner",
+        "cookingTime": "15 minutes",
+        "favoriteDishes": "soft bowls, soups",
+        "epicureSeedIngredients": ["egg", "bean", "lemon", "parsley"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    },
+    {
+      "id": "SYN-P0-020",
+      "label": "Low-budget pantry-focused pattern",
+      "tags": ["budget", "access", "pantry"],
+      "overrides": {
+        "budgetLevel": "Low",
+        "groceryAccess": "Limited",
+        "pantryItems": "dried beans, lentils, rice, oats, cumin",
+        "preferredProteins": ["Beans", "Lentils", "Eggs"],
+        "favoriteDishes": "bean and rice bowls, lentil soup",
+        "biggestBarriers": ["Cost", "Limited grocery access"],
+        "epicureSeedIngredients": ["bean", "lentil", "lime", "cumin"]
+      },
+      "expected": { "minimum_cards": 3, "blocked_terms": [] }
+    }
+  ]
+}

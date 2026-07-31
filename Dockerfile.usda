@@ -1,0 +1,22 @@
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY --chown=node:node lib/usda/ ./lib/usda/
+COPY --chown=node:node scripts/usda-nutrition-server.mjs ./scripts/usda-nutrition-server.mjs
+COPY --chown=node:node scripts/usda-discovery-worker.mjs ./scripts/usda-discovery-worker.mjs
+COPY --chown=node:node usda/data/approved-ingredient-library.json ./usda/data/approved-ingredient-library.json
+
+USER node
+
+ENV USDA_SERVICE_HOST=0.0.0.0 \
+    USDA_SERVICE_PORT=3010 \
+    USDA_FDC_CACHE_DIR=/app/usda/cache \
+    USDA_INGREDIENT_LIBRARY_PATH=/app/usda/data/approved-ingredient-library.json \
+    USDA_SHADOW_LOG_DIR=/app/usda/shadow-logs \
+    USDA_PRECISE_MATCH_PROPOSAL_DIR=/app/usda/match-proposals \
+    USDA_PRECISION_LIBRARY_DIR=/app/usda/precision-libraries
+
+EXPOSE 3010
+
+CMD ["node", "scripts/usda-nutrition-server.mjs"]

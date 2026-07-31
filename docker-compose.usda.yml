@@ -1,0 +1,71 @@
+name: nourishcare-local
+
+services:
+  usda:
+    container_name: nourishcare-usda
+    build:
+      context: .
+      dockerfile: Dockerfile.usda
+    env_file:
+      - .env.local
+    environment:
+      USDA_SERVICE_HOST: 0.0.0.0
+      USDA_SERVICE_PORT: 3010
+      USDA_FDC_CACHE_DIR: /app/usda/cache
+      USDA_INGREDIENT_LIBRARY_PATH: /app/usda/data/approved-ingredient-library.json
+      USDA_SHADOW_LOG_DIR: /app/usda/shadow-logs
+      USDA_PRECISE_MATCH_PROPOSAL_DIR: /app/usda/match-proposals
+      USDA_PRECISION_LIBRARY_DIR: /app/usda/precision-libraries
+      USDA_DISCOVERY_QUEUE_DIR: /app/usda/discovery/queue
+      USDA_RECIPE_EVALUATION_LOG_DIR: /app/usda/recipe-evaluation-logs
+    ports:
+      - "127.0.0.1:3010:3010"
+    volumes:
+      - ./usda/cache:/app/usda/cache
+      - ./usda/shadow-logs:/app/usda/shadow-logs
+      - ./usda/data/approved-ingredient-library.json:/app/usda/data/approved-ingredient-library.json:ro
+      - ./usda/match-proposals:/app/usda/match-proposals:ro
+      - ./usda/precision-libraries:/app/usda/precision-libraries:ro
+      - ./usda/discovery/queue:/app/usda/discovery/queue
+      - ./usda/recipe-evaluation-logs:/app/usda/recipe-evaluation-logs
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  usda-discovery:
+    container_name: nourishcare-usda-discovery
+    build:
+      context: .
+      dockerfile: Dockerfile.usda
+    command: ["node", "scripts/usda-discovery-worker.mjs"]
+    env_file:
+      - .env.local
+    environment:
+      USDA_FDC_CACHE_DIR: /app/usda/cache
+      USDA_PRECISION_LIBRARY_DIR: /app/usda/precision-libraries
+      USDA_DISCOVERY_QUEUE_DIR: /app/usda/discovery/queue
+      USDA_DISCOVERY_RESULT_DIR: /app/usda/discovery/results
+      USDA_DISCOVERY_POLL_MS: 10000
+    volumes:
+      - ./usda/cache:/app/usda/cache
+      - ./usda/precision-libraries:/app/usda/precision-libraries
+      - ./usda/discovery/queue:/app/usda/discovery/queue:ro
+      - ./usda/discovery/results:/app/usda/discovery/results
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      usda:
+        condition: service_healthy

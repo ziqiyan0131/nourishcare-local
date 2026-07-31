@@ -1,0 +1,39 @@
+{
+  "name": "nourishcare-local-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "portal": "node scripts/patient-portal-server.mjs",
+    "usda:serve": "node --env-file-if-exists=.env.local scripts/usda-nutrition-server.mjs",
+    "usda:build-review": "node --env-file-if-exists=.env.local scripts/build-usda-review-candidates.mjs",
+    "usda:enrich-review": "node --env-file-if-exists=.env.local scripts/enrich-usda-review-batch.mjs",
+    "usda:precise-proposals": "node scripts/build-precise-fdc-proposals.mjs",
+    "usda:precision-library": "node scripts/build-precision-verified-library.mjs",
+    "n8n:build-recipe-shadow": "node scripts/build-gpt-recipe-workflow.mjs",
+    "test:usda": "node --test scripts/test-usda-nutrition.mjs",
+    "test:recipe-workflow": "node --test scripts/test-gpt-recipe-workflow.mjs",
+    "test:review-ui": "node --test scripts/test-patient-review-interface.mjs",
+    "test:p0-workflow": "node --test scripts/test-p0-workflow.mjs scripts/test-patient-review-interface.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "next": "^15.3.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.0.12",
+    "@types/react-dom": "^19.0.4",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3"
+  }
+}

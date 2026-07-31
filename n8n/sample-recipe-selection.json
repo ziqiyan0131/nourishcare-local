@@ -1,0 +1,70 @@
+{
+  "research_id": "SYNTHETIC-RECIPE-E2E-001",
+  "selected_candidate_ids": [
+    "F12",
+    "F15"
+  ],
+  "selected_cards": [
+    {
+      "candidate_id": "F12",
+      "title": "Synthetic Tomato and Parsley Tofu",
+      "ingredients": [
+        "tofu",
+        "egg",
+        "lemon",
+        "garlic",
+        "tomato",
+        "black pepper",
+        "onion",
+        "olive oil",
+        "parsley"
+      ],
+      "rating": "like"
+    },
+    {
+      "candidate_id": "F15",
+      "title": "Synthetic Coriander and Ginger Tofu",
+      "ingredients": [
+        "tofu",
+        "egg",
+        "lemon",
+        "garlic",
+        "coriander",
+        "ginger",
+        "black pepper",
+        "chili pepper",
+        "onion"
+      ],
+      "rating": "like"
+    }
+  ],
+  "nutrition_targets": {
+    "energy_kcal": {
+      "min": 150,
+      "max": 900
+    },
+    "protein_g": {
+      "min": 5,
+      "max": 70
+    },
+    "sodium_mg": {
+      "max": 600
+    }
+  },
+  "recipe_settings": {
+    "servings": 2,
+    "meal_type": "main meal",
+    "language": "English",
+    "max_prep_minutes": 45
+  },
+  "hard_avoid_ingredients": [
+    "soy sauce",
+    "fish sauce",
+    "oyster sauce",
+    "miso",
+    "bouillon",
+    "salt substitute",
+    "raw shellfish",
+    "alcohol"
+  ]
+}

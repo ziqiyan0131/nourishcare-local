@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Dietitian/researcher-reviewed mappings from canonical ingredients to USDA FoodData Central records. Do not add an item without confirming the exact FDC food and preparation state.",
+  "items": []
+}

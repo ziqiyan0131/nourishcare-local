@@ -1,0 +1,52 @@
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+
+# Local build and dependency artifacts
+.DS_Store
+**/.DS_Store
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+*.log
+
+# Local/generated site and unrelated workspace artifacts
+patient-portal-site/
+output/
+outputs/
+app/
+automation/
+handshake_watcher/
+jobs/
+profile/
+public/
+resumes/
+tracker/
+job_search_*.py
+make_chinese_resume*.py
+scripts/*job_openings*
+
+# Local workflow exports and immutable backups
+n8n/backups/
+n8n/exported-local.json
+n8n/deployed-*.json
+patient-portal/backups/
+patient-portal/com.nourishcare.patient-portal.plist
+
+# Append-only USDA and clinical-prototype runtime records
+usda/cache/
+usda/shadow-logs/
+usda/discovery/
+usda/discovery-queue/
+usda/recipe-evaluation-logs/
+usda/dietitian-review-logs/
+usda/patient-preference-logs/
+usda/patient-recipe-publications/
+usda/fdc-snapshots/
+usda/precision-libraries/
+usda/review-batches/
+usda/match-proposals/
+usda/reviewer-auth-events/
