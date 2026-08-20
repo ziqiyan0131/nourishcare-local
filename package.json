@@ -11,10 +11,11 @@
     "usda:precise-proposals": "node scripts/build-precise-fdc-proposals.mjs",
     "usda:precision-library": "node scripts/build-precision-verified-library.mjs",
     "n8n:build-recipe-shadow": "node scripts/build-gpt-recipe-workflow.mjs",
-    "test:usda": "node --test scripts/test-usda-nutrition.mjs",
+    "test:epicure-local": "node scripts/test-epicure-mcp-local.mjs",
+    "test:usda": "node --test scripts/test-usda-nutrition.mjs scripts/test-household-measure.mjs",
     "test:recipe-workflow": "node --test scripts/test-gpt-recipe-workflow.mjs",
     "test:review-ui": "node --test scripts/test-patient-review-interface.mjs",
-    "test:p0-workflow": "node --test scripts/test-p0-workflow.mjs scripts/test-patient-review-interface.mjs",
+    "test:p0-workflow": "node --test scripts/test-p0-workflow.mjs scripts/test-patient-review-interface.mjs scripts/test-malnutrition-screening.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

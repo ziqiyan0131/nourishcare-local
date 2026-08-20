@@ -8,15 +8,18 @@ import {
   assertSyntheticResearchId,
   buildPreferenceRequest,
   buildPublicationRecord,
+  compareReviewQueueRows,
   detectPotentialPhi,
   deriveReviewLifecycle,
   lifecycleBucket,
   patientPublicationView,
   preferenceFingerprint,
 } from '../lib/portal/workflow-state.mjs';
+import { normalizeMalnutritionScreeningInputs } from '../lib/portal/malnutrition-screening.mjs';
 
 const port = Number(process.env.PORT || 3000);
 const host = '127.0.0.1';
+const mustScreeningEnabled = String(process.env.MUST_SCREENING_ENABLED || 'false').toLowerCase() === 'true';
 const webhookUrl =
   process.env.N8N_PATIENT_INTAKE_WEBHOOK_URL ||
   'http://localhost:5678/webhook/cirrhosis-ai-nutrition-local/patient%2520intake%2520webhook/cirrhosis-nutrition-intake';
@@ -129,6 +132,95 @@ function cleanTargetChecks(value) {
   }));
 }
 
+function cleanMalnutritionScreening(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {
+      status: 'not_available',
+      risk: null,
+      review_priority: 'routine',
+      patient_visible: false,
+    };
+  }
+  const reported = value.reported_values && typeof value.reported_values === 'object'
+    ? value.reported_values
+    : null;
+  const metrics = value.normalized_metrics && typeof value.normalized_metrics === 'object'
+    ? value.normalized_metrics
+    : {};
+  const components = value.component_scores && typeof value.component_scores === 'object'
+    ? value.component_scores
+    : {};
+  const numberOrNull = (number) => Number.isFinite(number) ? number : null;
+  const reportedMeasure = (measure, units) => {
+    const number = Number(measure?.value);
+    const unit = cleanText(measure?.unit, 8).toLowerCase();
+    return Number.isFinite(number) && number > 0 && units.includes(unit)
+      ? { value: number, unit }
+      : null;
+  };
+  const reportedFluid = reported?.fluid_status && typeof reported.fluid_status === 'object'
+    ? reported.fluid_status
+    : {};
+  return {
+    tool: cleanText(value.tool, 160),
+    calculation_version: cleanText(value.calculation_version, 40),
+    status: cleanText(value.status, 80) || 'not_available',
+    reported_values: reported ? {
+      height: reportedMeasure(reported.height, ['cm', 'in']),
+      current_weight: reportedMeasure(reported.current_weight, ['kg', 'lb']),
+      previous_weight_3_6_months: reportedMeasure(
+        reported.previous_weight_3_6_months,
+        ['kg', 'lb'],
+      ),
+      weight_loss_intent: cleanText(reported.weight_loss_intent, 20),
+      acute_no_intake_over_5_days: cleanText(reported.acute_no_intake_over_5_days, 20),
+      fluid_status: {
+        ascites: cleanText(reportedFluid.ascites, 20),
+        edema: cleanText(reportedFluid.edema, 20),
+      },
+    } : null,
+    normalized_metrics: {
+      height_cm: numberOrNull(metrics.height_cm),
+      current_weight_kg: numberOrNull(metrics.current_weight_kg),
+      previous_weight_kg: numberOrNull(metrics.previous_weight_kg),
+      bmi: numberOrNull(metrics.bmi),
+      unplanned_weight_loss_percent: numberOrNull(metrics.unplanned_weight_loss_percent),
+    },
+    component_scores: {
+      bmi: numberOrNull(components.bmi),
+      weight_loss: numberOrNull(components.weight_loss),
+      acute_disease: numberOrNull(components.acute_disease),
+      provisional_total: numberOrNull(components.provisional_total),
+    },
+    total_score: numberOrNull(value.total_score),
+    risk: ['low', 'medium', 'high'].includes(value.risk) ? value.risk : null,
+    limitations: cleanStringArray(value.limitations, 20, 160),
+    review_priority: ['routine', 'attention', 'high'].includes(value.review_priority)
+      ? value.review_priority
+      : 'routine',
+    patient_visible: false,
+  };
+}
+
+function cleanHouseholdMeasure(value, includeProvenance = true) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const quantity = Number(value.quantity);
+  const relativeError = Number(value.relative_error);
+  if (!Number.isFinite(quantity) || quantity <= 0 || value.source !== 'USDA_FDC_portion') return null;
+  return {
+    quantity,
+    unit: cleanText(value.unit, 20),
+    label: cleanText(value.label, 80),
+    source: 'USDA_FDC_portion',
+    approximate: true,
+    ...(includeProvenance ? {
+      source_fdc_id: Number.isInteger(value.source_fdc_id) ? value.source_fdc_id : null,
+      source_portion_description: cleanText(value.source_portion_description, 160),
+      relative_error: Number.isFinite(relativeError) ? relativeError : null,
+    } : {}),
+  };
+}
+
 function normalizeReviewDecision(value) {
   if (!value || typeof value !== 'object') return null;
   return {
@@ -183,6 +275,7 @@ function normalizeEvaluation(fileName, snapshot, latestDecision, latestPublicati
     },
     global_issues: cleanIssueArray(evaluation.global_issues, 40),
     revision_feedback: cleanIssueArray(evaluation.revision_feedback, 40),
+    malnutrition_screening: cleanMalnutritionScreening(snapshot?.malnutrition_screening),
     latest_decision: normalizeReviewDecision(latestDecision),
     latest_publication: normalizePublicationSummary(latestPublication),
     recipes: Array.isArray(evaluation.recipes)
@@ -199,6 +292,7 @@ function normalizeEvaluation(fileName, snapshot, latestDecision, latestPublicati
               preparation_state: cleanText(ingredient?.preparation_state, 160),
               fdc_id: Number.isInteger(ingredient?.fdc_id) ? ingredient.fdc_id : null,
               grams: Number.isFinite(ingredient?.grams) ? ingredient.grams : null,
+              household_measure: cleanHouseholdMeasure(ingredient?.household_measure),
             }))
             : [],
           steps: cleanStringArray(item?.recipe?.steps, 30, 600),
@@ -260,14 +354,18 @@ async function loadReviewQueue(limit = 12) {
     .forEach((entry) => latestPublicationByReview.set(entry.value?.review_id, entry.value));
 
   return evaluations
-    .sort((a, b) => b.metadata.mtimeMs - a.metadata.mtimeMs)
-    .slice(0, limit)
-    .map((entry) => normalizeEvaluation(
+    .map((entry) => ({
+      review: normalizeEvaluation(
       entry.name,
       entry.value,
       latestDecisionByReview.get(entry.name.replace(/\.json$/i, '')),
       latestPublicationByReview.get(entry.name.replace(/\.json$/i, '')),
-    ));
+      ),
+      mtimeMs: entry.metadata.mtimeMs,
+    }))
+    .sort(compareReviewQueueRows)
+    .slice(0, limit)
+    .map((entry) => entry.review);
 }
 
 function reviewSummary(review) {
@@ -282,6 +380,12 @@ function reviewSummary(review) {
     clinical_approval: false,
     generation: review.generation,
     summary: review.summary,
+    malnutrition_screening: {
+      status: review.malnutrition_screening.status,
+      risk: review.malnutrition_screening.risk,
+      review_priority: review.malnutrition_screening.review_priority,
+      patient_visible: false,
+    },
     recipe_titles: review.recipes.map((item) => item.recipe.title),
     latest_decision: review.latest_decision,
     latest_publication: review.latest_publication,
@@ -595,7 +699,7 @@ async function handlePatientIntake(request, response) {
       'appetite', 'earlySatiety', 'mealsPerDay', 'eveningSnack', 'spiceTolerance',
       'spicyDiscomfort', 'cookingTime', 'budgetLevel', 'equipment', 'cookingSkill',
       'groceryAccess', 'pantryItems', 'biggestBarriers', 'goals', 'epicureSeedIngredients',
-      'safetyFlags',
+      'safetyFlags', 'malnutrition_screening_inputs',
     ]);
     const unknownFields = Object.keys(body).filter((key) => !allowedFields.has(key));
     if (unknownFields.length) {
@@ -606,6 +710,11 @@ async function handlePatientIntake(request, response) {
       return;
     }
     body.researchId = assertSyntheticResearchId(body.researchId);
+    if (body.malnutrition_screening_inputs !== undefined) {
+      body.malnutrition_screening_inputs = normalizeMalnutritionScreeningInputs(
+        body.malnutrition_screening_inputs,
+      );
+    }
     const phiFinding = detectPotentialPhi(body);
     if (phiFinding) {
       sendJson(response, 400, {
@@ -647,7 +756,7 @@ async function handlePatientIntake(request, response) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const inputError = error instanceof SyntaxError ||
-      /research_id must|Potential PHI detected|Request body exceeds/.test(message);
+      /research_id must|Potential PHI detected|Request body exceeds|malnutrition_screening_inputs/.test(message);
     sendJson(response, inputError ? 400 : 500, {
       status: 'error',
       message,
@@ -960,6 +1069,14 @@ async function serveStatic(request, response, requestedPathname) {
 
 const server = createServer(async (request, response) => {
   const requestUrl = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
+
+  if (request.method === 'GET' && requestUrl.pathname === '/api/public-config') {
+    sendJson(response, 200, {
+      must_screening_enabled: mustScreeningEnabled,
+      must_permission_required: true,
+    });
+    return;
+  }
 
   if (request.method === 'POST' && requestUrl.pathname === '/api/patient-intake') {
     await handlePatientIntake(request, response);

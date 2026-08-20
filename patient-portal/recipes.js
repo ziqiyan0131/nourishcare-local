@@ -16,6 +16,13 @@ function number(value, digits = 1) {
     : '—';
 }
 
+function ingredientAmount(ingredient) {
+  const grams = `${number(ingredient.grams)} g`;
+  return ingredient.household_measure?.label
+    ? `≈ ${escapeHtml(ingredient.household_measure.label)} (${grams})`
+    : grams;
+}
+
 function showStatus(title, message, icon = '…') {
   recipeView.hidden = true;
   statusCard.hidden = false;
@@ -41,7 +48,7 @@ function renderRecipe(publication) {
       <div><strong>${number(nutrition.sodium_mg, 0)} mg</strong><small>sodium per serving</small></div>
     </section>
     <div class="recipe-content">
-      <section><h3>Ingredients</h3><ul class="ingredient-list">${(recipe.ingredients || []).map((ingredient) => `<li><span>${escapeHtml(ingredient.display_name)}${ingredient.preparation_state ? `<small>${escapeHtml(ingredient.preparation_state)}</small>` : ''}</span><strong>${number(ingredient.grams)} g</strong></li>`).join('')}</ul></section>
+      <section><h3>Ingredients</h3><ul class="ingredient-list">${(recipe.ingredients || []).map((ingredient) => `<li><span>${escapeHtml(ingredient.display_name)}${ingredient.preparation_state ? `<small>${escapeHtml(ingredient.preparation_state)}</small>` : ''}</span><strong>${ingredientAmount(ingredient)}</strong></li>`).join('')}</ul></section>
       <section><h3>Method</h3><ol class="steps-list">${(recipe.steps || []).map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol></section>
     </div>
     <p class="disclaimer">Use this local prototype recipe only with the guidance of your care team. Contact them if your fluid, sodium, potassium, allergy, or other nutrition instructions have changed.</p>`;

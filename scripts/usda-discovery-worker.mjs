@@ -7,6 +7,7 @@ import {
   AUTO_REFERENCE_RULE_VERSION,
   evaluateAutoReferenceProfile,
 } from '../lib/usda/auto-profile-discovery.mjs';
+import { selectMostCompletePrecisionLibrary } from '../lib/usda/precision-library.mjs';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const queueDir = process.env.USDA_DISCOVERY_QUEUE_DIR || join(projectRoot, 'usda', 'discovery', 'queue');
@@ -28,7 +29,10 @@ async function jsonFiles(dir, pattern) {
 async function latestLibrary() {
   const files = await jsonFiles(libraryDir, /^precision-verified-library-.*\.json$/);
   if (!files.length) return { schema_version: '1.0.0', items: [] };
-  return JSON.parse(await readFile(join(libraryDir, files.at(-1)), 'utf8'));
+  const libraries = await Promise.all(files.map((file) =>
+    readFile(join(libraryDir, file), 'utf8').then(JSON.parse)
+  ));
+  return selectMostCompletePrecisionLibrary(libraries);
 }
 
 async function processedKeys() {

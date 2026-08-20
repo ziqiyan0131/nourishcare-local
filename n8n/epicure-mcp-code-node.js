@@ -1,5 +1,7 @@
 const sourceItem = $input.first().json;
-const endpoint = 'https://epicure-mcp.kaikaku.ai/mcp';
+// Use the locally pinned Epicure service. The public endpoint currently
+// advertises anonymous access but returns HTTP 401 in production.
+const endpoint = 'http://host.docker.internal:8080/mcp';
 const protocolVersion = '2025-03-26';
 const httpRequest = this.helpers.httpRequest.bind(this);
 

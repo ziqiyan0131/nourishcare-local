@@ -4,6 +4,7 @@ import {
   assertSyntheticResearchId,
   buildPreferenceRequest,
   buildPublicationRecord,
+  compareReviewQueueRows,
   detectPotentialPhi,
   deriveReviewLifecycle,
   lifecycleBucket,
@@ -26,6 +27,14 @@ const preferenceInput = {
     max_prep_minutes: 45,
   },
   hard_avoid_ingredients: ['Synthetic allergen'],
+  malnutrition_screening_inputs: {
+    height: { value: 68, unit: 'in' },
+    current_weight: { value: 150, unit: 'lb' },
+    previous_weight_3_6_months: { value: 165, unit: 'lb' },
+    weight_loss_intent: 'unplanned',
+    acute_no_intake_over_5_days: 'no',
+  },
+  fluid_status: { ascites: 'no', edema: 'no' },
 };
 
 function passingReview() {
@@ -52,6 +61,15 @@ function passingReview() {
           preparation_state: 'cooked',
           grams: 120,
           fdc_id: 171077,
+          household_measure: {
+            quantity: 1,
+            unit: 'cup',
+            label: '1 cup',
+            source: 'USDA_FDC_portion',
+            source_fdc_id: 171077,
+            relative_error: 0.01,
+            approximate: true,
+          },
         }],
         steps: ['Cook and serve.'],
         rationale: 'Internal-only rationale.',
@@ -71,6 +89,8 @@ test('patient preference becomes a strict n8n recipe request', () => {
   assert.deepEqual(request.nutrition_targets, {});
   assert.ok(request.hard_avoid_ingredients.includes('salt'));
   assert.ok(request.hard_avoid_ingredients.includes('synthetic allergen'));
+  assert.equal(request.malnutrition_screening_inputs.height.unit, 'in');
+  assert.deepEqual(request.fluid_status, { ascites: 'no', edema: 'no' });
 });
 
 test('preference request rejects disliked cards and all patient-supplied target fields', () => {
@@ -108,6 +128,17 @@ test('review lifecycle separates active, completed, and archived work', () => {
   assert.equal(lifecycleBucket('accepted_for_release'), 'ready');
   assert.equal(lifecycleBucket('published'), 'completed');
   assert.equal(lifecycleBucket('generation_failed'), 'archive');
+});
+
+test('high-risk ready reviews sort ahead without changing completed or archive buckets', () => {
+  const rows = [
+    { review: { bucket: 'ready', malnutrition_screening: { review_priority: 'routine' } }, mtimeMs: 30 },
+    { review: { bucket: 'ready', malnutrition_screening: { review_priority: 'high' } }, mtimeMs: 10 },
+    { review: { bucket: 'ready', malnutrition_screening: { review_priority: 'attention' } }, mtimeMs: 20 },
+  ].sort(compareReviewQueueRows);
+  assert.deepEqual(rows.map((row) => row.review.malnutrition_screening.review_priority), [
+    'high', 'attention', 'routine',
+  ]);
 });
 
 test('patient publication requires prior accept and explicit attestation', () => {
@@ -149,4 +180,8 @@ test('patient view strips FDC and internal rationale fields', () => {
   assert.doesNotMatch(serialized, /fdc_id/);
   assert.doesNotMatch(serialized, /rationale/);
   assert.doesNotMatch(serialized, /target_checks/);
+  assert.doesNotMatch(serialized, /malnutrition_screening/);
+  assert.doesNotMatch(serialized, /source_fdc_id/);
+  assert.doesNotMatch(serialized, /USDA_FDC_portion/);
+  assert.match(serialized, /household_measure/);
 });

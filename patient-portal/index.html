@@ -20,6 +20,7 @@
       }
 
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
         background: #f4f8f6;
@@ -271,6 +272,20 @@
         gap: 8px;
       }
 
+      .choice-fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      .choice-fieldset legend {
+        margin: 0 0 7px;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
       .chip {
         display: inline-flex;
         align-items: center;
@@ -335,6 +350,21 @@
         font-weight: 500;
         line-height: 1.4;
       }
+
+      .screening-panel {
+        margin-top: 18px;
+        padding: 18px;
+        border: 1px solid #b8d5cf;
+        border-radius: 8px;
+        background: #f4faf8;
+      }
+
+      .screening-panel h3 { margin: 0 0 6px; font-size: 17px; }
+      .screening-panel .fields { margin-top: 14px; }
+      .measure-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .measure-row.three { grid-template-columns: 1fr 1fr 1.2fr; }
+      .resource-links { display: grid; gap: 8px; margin-top: 12px; }
+      .resource-links a { color: var(--accent-dark); font-weight: 800; }
 
       .required { color: var(--bad); }
       .optional { color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -587,59 +617,63 @@
             <h2>What do you actually enjoy eating?</h2>
             <p class="section-kicker">There are no wrong answers. Choose as many as you like.</p>
             <div class="fields">
-              <label class="full">Foods and cuisines you enjoy
+              <fieldset class="full choice-fieldset">
+                <legend>Foods and cuisines you enjoy</legend>
                 <div class="chips" data-checkboxes="cuisines">
-                  <span class="chip"><input type="checkbox" value="Chinese" /> Chinese</span>
-                  <span class="chip"><input type="checkbox" value="Mediterranean" /> Mediterranean</span>
-                  <span class="chip"><input type="checkbox" value="Taiwanese" /> Taiwanese</span>
-                  <span class="chip"><input type="checkbox" value="Japanese" /> Japanese</span>
-                  <span class="chip"><input type="checkbox" value="Korean" /> Korean</span>
-                  <span class="chip"><input type="checkbox" value="Mexican" /> Mexican</span>
-                  <span class="chip"><input type="checkbox" value="South Asian" /> South Asian</span>
-                  <span class="chip"><input type="checkbox" value="Middle Eastern" /> Middle Eastern</span>
-                  <span class="chip"><input type="checkbox" value="American" /> American</span>
+                  <label class="chip"><input type="checkbox" value="Chinese" /> Chinese</label>
+                  <label class="chip"><input type="checkbox" value="Mediterranean" /> Mediterranean</label>
+                  <label class="chip"><input type="checkbox" value="Taiwanese" /> Taiwanese</label>
+                  <label class="chip"><input type="checkbox" value="Japanese" /> Japanese</label>
+                  <label class="chip"><input type="checkbox" value="Korean" /> Korean</label>
+                  <label class="chip"><input type="checkbox" value="Mexican" /> Mexican</label>
+                  <label class="chip"><input type="checkbox" value="South Asian" /> South Asian</label>
+                  <label class="chip"><input type="checkbox" value="Middle Eastern" /> Middle Eastern</label>
+                  <label class="chip"><input type="checkbox" value="American" /> American</label>
                 </div>
-              </label>
+              </fieldset>
               <label class="full"><span class="label-line">Favorite dishes <span class="optional">Optional</span></span>
                 <textarea name="favoriteDishes" placeholder="For example: soups, stir-fries, congee"></textarea>
               </label>
               <label class="full"><span class="label-line">Foods you eat most often <span class="optional">Optional</span></span>
                 <textarea name="stapleFoods" placeholder="For example: rice, noodles, bread"></textarea>
               </label>
-              <label class="full">Protein foods you like
+              <fieldset class="full choice-fieldset">
+                <legend>Protein foods you like</legend>
                 <div class="chips" data-checkboxes="preferredProteins">
-                  <span class="chip"><input type="checkbox" value="Tofu" /> Tofu</span>
-                  <span class="chip"><input type="checkbox" value="Eggs" /> Eggs</span>
-                  <span class="chip"><input type="checkbox" value="Chicken" /> Chicken</span>
-                  <span class="chip"><input type="checkbox" value="Fish" /> Fish</span>
-                  <span class="chip"><input type="checkbox" value="Shrimp" /> Shrimp</span>
-                  <span class="chip"><input type="checkbox" value="Turkey" /> Turkey</span>
-                  <span class="chip"><input type="checkbox" value="Greek yogurt" /> Greek yogurt</span>
-                  <span class="chip"><input type="checkbox" value="Beans" /> Beans</span>
-                  <span class="chip"><input type="checkbox" value="Lentils" /> Lentils</span>
-                  <span class="chip"><input type="checkbox" value="Peanut butter" /> Peanut butter</span>
+                  <label class="chip"><input type="checkbox" value="Tofu" /> Tofu</label>
+                  <label class="chip"><input type="checkbox" value="Eggs" /> Eggs</label>
+                  <label class="chip"><input type="checkbox" value="Chicken" /> Chicken</label>
+                  <label class="chip"><input type="checkbox" value="Fish" /> Fish</label>
+                  <label class="chip"><input type="checkbox" value="Shrimp" /> Shrimp</label>
+                  <label class="chip"><input type="checkbox" value="Turkey" /> Turkey</label>
+                  <label class="chip"><input type="checkbox" value="Greek yogurt" /> Greek yogurt</label>
+                  <label class="chip"><input type="checkbox" value="Beans" /> Beans</label>
+                  <label class="chip"><input type="checkbox" value="Lentils" /> Lentils</label>
+                  <label class="chip"><input type="checkbox" value="Peanut butter" /> Peanut butter</label>
                 </div>
-              </label>
-              <label class="full">Flavors that sound good to you
+              </fieldset>
+              <fieldset class="full choice-fieldset">
+                <legend>Flavors that sound good to you</legend>
                 <div class="chips" data-checkboxes="flavorDirections">
-                  <span class="chip"><input type="checkbox" value="Bright citrus" /> Bright citrus</span>
-                  <span class="chip"><input type="checkbox" value="Ginger garlic aromatic" /> Ginger garlic aromatic</span>
-                  <span class="chip"><input type="checkbox" value="Herby fresh" /> Herby fresh</span>
-                  <span class="chip"><input type="checkbox" value="Warm spices" /> Warm spices</span>
-                  <span class="chip"><input type="checkbox" value="Mild savory" /> Mild savory</span>
-                  <span class="chip"><input type="checkbox" value="Creamy tangy" /> Creamy tangy</span>
-                  <span class="chip"><input type="checkbox" value="Toasty nutty" /> Toasty nutty</span>
+                  <label class="chip"><input type="checkbox" value="Bright citrus" /> Bright citrus</label>
+                  <label class="chip"><input type="checkbox" value="Ginger garlic aromatic" /> Ginger garlic aromatic</label>
+                  <label class="chip"><input type="checkbox" value="Herby fresh" /> Herby fresh</label>
+                  <label class="chip"><input type="checkbox" value="Warm spices" /> Warm spices</label>
+                  <label class="chip"><input type="checkbox" value="Mild savory" /> Mild savory</label>
+                  <label class="chip"><input type="checkbox" value="Creamy tangy" /> Creamy tangy</label>
+                  <label class="chip"><input type="checkbox" value="Toasty nutty" /> Toasty nutty</label>
                 </div>
-              </label>
-              <label class="full">Textures that feel easiest or most enjoyable
+              </fieldset>
+              <fieldset class="full choice-fieldset">
+                <legend>Textures that feel easiest or most enjoyable</legend>
                 <div class="chips" data-checkboxes="texturePreferences">
-                  <span class="chip"><input type="checkbox" value="Soft" /> Soft</span>
-                  <span class="chip"><input type="checkbox" value="Soupy" /> Soupy</span>
-                  <span class="chip"><input type="checkbox" value="Moist" /> Moist</span>
-                  <span class="chip"><input type="checkbox" value="Crisp" /> Crisp</span>
-                  <span class="chip"><input type="checkbox" value="Smooth" /> Smooth</span>
+                  <label class="chip"><input type="checkbox" value="Soft" /> Soft</label>
+                  <label class="chip"><input type="checkbox" value="Soupy" /> Soupy</label>
+                  <label class="chip"><input type="checkbox" value="Moist" /> Moist</label>
+                  <label class="chip"><input type="checkbox" value="Crisp" /> Crisp</label>
+                  <label class="chip"><input type="checkbox" value="Smooth" /> Smooth</label>
                 </div>
-              </label>
+              </fieldset>
               <label><span class="label-line">Foods you don’t like or avoid <span class="optional">Optional</span></span>
                 <input name="avoidedFoods" placeholder="For example: mushrooms, spicy foods" />
               </label>
@@ -746,6 +780,53 @@
                 </select>
               </label>
             </div>
+            <section id="mustScreeningSection" class="screening-panel" aria-labelledby="mustScreeningTitle" hidden>
+              <h3 id="mustScreeningTitle">Nutrition risk screening</h3>
+              <p class="small">These patient-reported measurements support a care-team screening review. They do not diagnose malnutrition, and the score is not shown on the patient page.</p>
+              <div class="fields">
+                <label>Height format
+                  <select name="screeningHeightSystem" id="screeningHeightSystem">
+                    <option value="us" selected>Feet and inches</option>
+                    <option value="metric">Centimeters</option>
+                  </select>
+                </label>
+                <div id="screeningHeightUs" class="measure-row" aria-label="Height in feet and inches">
+                  <label>Feet<input name="screeningHeightFeet" type="number" min="2" max="8" step="1" inputmode="numeric" /></label>
+                  <label>Inches<input name="screeningHeightInches" type="number" min="0" max="11.9" step="0.1" inputmode="decimal" /></label>
+                </div>
+                <label id="screeningHeightMetric" hidden>Height in centimeters
+                  <input name="screeningHeightCm" type="number" min="80" max="250" step="0.1" inputmode="decimal" />
+                </label>
+                <label>Weight unit
+                  <select name="screeningWeightUnit">
+                    <option value="lb" selected>Pounds (lb)</option>
+                    <option value="kg">Kilograms (kg)</option>
+                  </select>
+                </label>
+                <label>Current weight <span class="optional">If known</span>
+                  <input name="screeningCurrentWeight" type="number" min="44" max="992" step="0.1" inputmode="decimal" />
+                </label>
+                <label>Weight 3–6 months ago <span class="optional">If known</span>
+                  <input name="screeningPreviousWeight" type="number" min="44" max="992" step="0.1" inputmode="decimal" />
+                </label>
+                <label>Was any weight loss unplanned?
+                  <select name="screeningWeightLossIntent">
+                    <option value="not_sure" selected>I’m not sure</option>
+                    <option value="unplanned">Yes, unplanned</option>
+                    <option value="planned">No, it was planned</option>
+                    <option value="none">No weight loss</option>
+                  </select>
+                </label>
+                <label class="full">Are you acutely ill and have you had, or are you likely to have, almost no nutrition intake for more than 5 days?
+                  <select name="screeningAcuteNoIntake">
+                    <option value="not_sure" selected>I’m not sure</option>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </label>
+              </div>
+              <p class="field-help">The Malnutrition Universal Screening Tool (‘MUST’) is reproduced here with the kind permission of BAPEN (British Association for Parenteral and Enteral Nutrition). For further information, see <a href="https://www.bapen.org.uk/must-and-self-screening/must-toolkit/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">BAPEN’s MUST toolkit</a>.</p>
+            </section>
           </section>
 
           <section class="form-step" data-step="3">
@@ -800,28 +881,30 @@
                   <option>Flexible</option>
                 </select>
               </label>
-              <label class="full">What can you cook with at home?
+              <fieldset class="full choice-fieldset">
+                <legend>What can you cook with at home?</legend>
                 <div class="chips" data-checkboxes="equipment">
-                  <span class="chip"><input type="checkbox" value="Stove" /> Stove</span>
-                  <span class="chip"><input type="checkbox" value="Microwave" /> Microwave</span>
-                  <span class="chip"><input type="checkbox" value="Oven" /> Oven</span>
-                  <span class="chip"><input type="checkbox" value="Rice cooker" /> Rice cooker</span>
-                  <span class="chip"><input type="checkbox" value="Air fryer" /> Air fryer</span>
-                  <span class="chip"><input type="checkbox" value="Blender" /> Blender</span>
-                  <span class="chip"><input type="checkbox" value="Slow cooker" /> Slow cooker</span>
+                  <label class="chip"><input type="checkbox" value="Stove" /> Stove</label>
+                  <label class="chip"><input type="checkbox" value="Microwave" /> Microwave</label>
+                  <label class="chip"><input type="checkbox" value="Oven" /> Oven</label>
+                  <label class="chip"><input type="checkbox" value="Rice cooker" /> Rice cooker</label>
+                  <label class="chip"><input type="checkbox" value="Air fryer" /> Air fryer</label>
+                  <label class="chip"><input type="checkbox" value="Blender" /> Blender</label>
+                  <label class="chip"><input type="checkbox" value="Slow cooker" /> Slow cooker</label>
                 </div>
-              </label>
-              <label class="full">What makes eating or cooking harder right now?
+              </fieldset>
+              <fieldset class="full choice-fieldset">
+                <legend>What makes eating or cooking harder right now?</legend>
                 <div class="chips" data-checkboxes="biggestBarriers">
-                  <span class="chip"><input type="checkbox" value="Taste of low-sodium food" /> Taste of low-sodium food</span>
-                  <span class="chip"><input type="checkbox" value="Low appetite" /> Low appetite</span>
-                  <span class="chip"><input type="checkbox" value="Early fullness" /> Early fullness</span>
-                  <span class="chip"><input type="checkbox" value="Cost" /> Cost</span>
-                  <span class="chip"><input type="checkbox" value="Cooking energy" /> Cooking energy</span>
-                  <span class="chip"><input type="checkbox" value="Grocery access" /> Grocery access</span>
-                  <span class="chip"><input type="checkbox" value="Family food preferences" /> Family preferences</span>
+                  <label class="chip"><input type="checkbox" value="Taste of low-sodium food" /> Taste of low-sodium food</label>
+                  <label class="chip"><input type="checkbox" value="Low appetite" /> Low appetite</label>
+                  <label class="chip"><input type="checkbox" value="Early fullness" /> Early fullness</label>
+                  <label class="chip"><input type="checkbox" value="Cost" /> Cost</label>
+                  <label class="chip"><input type="checkbox" value="Cooking energy" /> Cooking energy</label>
+                  <label class="chip"><input type="checkbox" value="Grocery access" /> Grocery access</label>
+                  <label class="chip"><input type="checkbox" value="Family food preferences" /> Family preferences</label>
                 </div>
-              </label>
+              </fieldset>
               <label>How comfortable are you with cooking?
                 <select name="cookingSkill">
                   <option value="Not sure" selected>I’m not sure</option>
@@ -879,6 +962,16 @@
             <h2>You’re still in control</h2>
             <p class="small">These are food preference ideas, not medical instructions. Your care team’s guidance always comes first.</p>
           </div>
+          <div class="panel">
+            <h2>How this prototype uses trusted resources</h2>
+            <p class="small">Local code keeps nutrition calculations separate from generated recipe text. Professional references support screening and reviewer decisions; they do not replace your care team.</p>
+            <div class="resource-links">
+              <a href="https://www.bapen.org.uk/must-and-self-screening/must-toolkit/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">BAPEN nutrition screening</a>
+              <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">USDA FoodData Central</a>
+              <a href="https://www.nutritioncaremanual.org/adult-nutrition-care" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Nutrition Care Manual · subscription resource for dietitians</a>
+              <a href="https://www.aasld.org/liver-fellow-network/core-series/back-basics/back-basics-outpatient-management-cirrhosis" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">AASLD cirrhosis nutrition background</a>
+            </div>
+          </div>
         </aside>
       </div>
 
@@ -894,9 +987,16 @@
       const results = document.querySelector("#results");
       const formSteps = Array.from(document.querySelectorAll(".form-step"));
       const progressSteps = Array.from(document.querySelectorAll("[data-progress]"));
+      const mustScreeningSection = document.querySelector("#mustScreeningSection");
+      const screeningHeightSystem = document.querySelector("#screeningHeightSystem");
+      const screeningHeightUs = document.querySelector("#screeningHeightUs");
+      const screeningHeightMetric = document.querySelector("#screeningHeightMetric");
+      const screeningWeightUnit = form.elements.screeningWeightUnit;
+      const screeningWeightInputs = [form.elements.screeningCurrentWeight, form.elements.screeningPreviousWeight];
       let currentStep = 1;
       let currentFlavorCards = [];
       let currentIntakeContext = null;
+      let mustScreeningEnabled = false;
       const previewMode = new URLSearchParams(window.location.search).get("preview") === "cards";
 
       function updateStep(nextStep) {
@@ -944,6 +1044,73 @@
       function value(name) {
         return new FormData(form).get(name) || "";
       }
+
+      function optionalNumber(name) {
+        const raw = String(value(name)).trim();
+        if (!raw) return null;
+        const number = Number(raw);
+        return Number.isFinite(number) ? number : null;
+      }
+
+      function screeningAnswer(name) {
+        return String(value(name) || "not_sure").trim().toLowerCase().replaceAll(" ", "_");
+      }
+
+      function malnutritionScreeningInputs() {
+        if (!mustScreeningEnabled) return undefined;
+        const heightSystem = value("screeningHeightSystem") || "us";
+        let height = null;
+        if (heightSystem === "metric") {
+          const centimeters = optionalNumber("screeningHeightCm");
+          if (centimeters !== null) height = { value: centimeters, unit: "cm" };
+        } else {
+          const feet = optionalNumber("screeningHeightFeet");
+          const inches = optionalNumber("screeningHeightInches") || 0;
+          if (feet !== null) height = { value: feet * 12 + inches, unit: "in" };
+        }
+        const weightUnit = value("screeningWeightUnit") || "lb";
+        const currentWeight = optionalNumber("screeningCurrentWeight");
+        const previousWeight = optionalNumber("screeningPreviousWeight");
+        return {
+          height,
+          current_weight: currentWeight === null ? null : { value: currentWeight, unit: weightUnit },
+          previous_weight_3_6_months: previousWeight === null ? null : { value: previousWeight, unit: weightUnit },
+          weight_loss_intent: screeningAnswer("screeningWeightLossIntent"),
+          acute_no_intake_over_5_days: screeningAnswer("screeningAcuteNoIntake"),
+        };
+      }
+
+      function updateHeightInputs() {
+        const metric = screeningHeightSystem?.value === "metric";
+        if (screeningHeightUs) screeningHeightUs.hidden = metric;
+        if (screeningHeightMetric) screeningHeightMetric.hidden = !metric;
+      }
+
+      screeningHeightSystem?.addEventListener("change", updateHeightInputs);
+      updateHeightInputs();
+
+      function updateWeightInputs() {
+        const kilograms = screeningWeightUnit?.value === "kg";
+        screeningWeightInputs.forEach((input) => {
+          if (!input) return;
+          input.min = kilograms ? "20" : "44";
+          input.max = kilograms ? "450" : "992";
+        });
+      }
+
+      screeningWeightUnit?.addEventListener("change", updateWeightInputs);
+      updateWeightInputs();
+
+      fetch("/api/public-config", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : {})
+        .then((config) => {
+          mustScreeningEnabled = config.must_screening_enabled === true;
+          if (mustScreeningSection) mustScreeningSection.hidden = !mustScreeningEnabled;
+        })
+        .catch(() => {
+          mustScreeningEnabled = false;
+          if (mustScreeningSection) mustScreeningSection.hidden = true;
+        });
 
       function findCards(payload) {
         if (!payload) return [];
@@ -1098,6 +1265,11 @@
                 max_prep_minutes: maxPrepMinutes(currentIntakeContext.cookingTime),
               },
               hard_avoid_ingredients: hardAvoid,
+              malnutrition_screening_inputs: currentIntakeContext.malnutrition_screening_inputs,
+              fluid_status: {
+                ascites: screeningAnswer("ascites"),
+                edema: screeningAnswer("edema"),
+              },
             }),
           });
           const data = await response.json();
@@ -1194,6 +1366,7 @@
             ...value("pantryItems").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean).slice(0, 4),
           ],
           safetyFlags: ["sodium restriction active"],
+          malnutrition_screening_inputs: malnutritionScreeningInputs(),
         };
         currentIntakeContext = payload;
 

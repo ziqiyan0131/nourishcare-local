@@ -2,7 +2,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const sourcePath = resolve(process.argv[2] || 'n8n/backups/2026-07-20-pre-gpt-recipe-generator-workflow.json');
-const targetPath = resolve(process.argv[3] || 'n8n/cirrhosis-ai-nutrition-local-gpt-recipe-shadow.json');
+const exportStamp = new Date().toISOString().replace(/[:.]/g, '-');
+const targetPath = resolve(
+  process.argv[3] || `n8n/cirrhosis-ai-nutrition-local-gpt-recipe-shadow-${exportStamp}.json`,
+);
 const parsed = JSON.parse(await readFile(sourcePath, 'utf8'));
 const workflows = Array.isArray(parsed) ? parsed : [parsed];
 if (workflows.length !== 1) throw new Error('Expected exactly one workflow.');

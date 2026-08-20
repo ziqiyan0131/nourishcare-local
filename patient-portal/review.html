@@ -22,6 +22,7 @@
           <span class="local-pill"><span aria-hidden="true"></span> Local prototype</span>
           <a href="/">Patient intake</a>
           <a href="/recipes">Patient recipe</a>
+          <a href="https://www.nutritioncaremanual.org/adult-nutrition-care" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open Nutrition Care Manual · independent subscription required</a>
           <button id="signOutReview" class="text-button" type="button" hidden>Sign out</button>
         </nav>
       </header>
@@ -104,6 +105,14 @@
 
             <div id="decisionNotice" class="decision-notice" hidden></div>
             <div id="globalIssues" class="issue-banner" hidden></div>
+            <section id="screeningReview" class="screening-review" aria-labelledby="screeningReviewTitle" hidden>
+              <div class="screening-review-heading">
+                <div><p class="eyebrow">Patient-reported screening</p><h3 id="screeningReviewTitle">Nutrition risk screening</h3></div>
+                <span id="screeningPriority" class="status-badge">—</span>
+              </div>
+              <div id="screeningReviewBody"></div>
+              <p class="screening-disclaimer">Screening is not a diagnosis. Ascites or edema can make weight and BMI difficult to interpret; do not infer dry weight from this prototype.</p>
+            </section>
 
             <div class="recipe-switcher">
               <p class="eyebrow">Recipe drafts</p>

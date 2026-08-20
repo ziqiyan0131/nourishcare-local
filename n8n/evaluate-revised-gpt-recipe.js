@@ -27,6 +27,8 @@ const evaluation = await this.helpers.httpRequest({
     model_output: modelOutput,
     nutrition_targets: source.nutrition_targets,
     hard_avoid_ingredients: source.hard_avoid_ingredients,
+    malnutrition_screening_inputs: source.malnutrition_screening_inputs,
+    fluid_status: source.fluid_status,
     generation: {
       attempt: 2,
       model: response.model || source.openai_revision_request.model,
@@ -56,6 +58,7 @@ return [{
     recipe_evaluation_meta: {
       evaluated_at: evaluation.evaluated_at,
       generation: evaluation.generation,
+      malnutrition_screening: evaluation.malnutrition_screening,
     },
     generation_attempt: 2,
     recipe_revision_route: 'manual_or_complete',

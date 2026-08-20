@@ -6,15 +6,15 @@ const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const proposalDir = join(projectRoot, 'usda', 'match-proposals');
 const outputDir = join(projectRoot, 'usda', 'precision-libraries');
 
-const files = (await readdir(proposalDir))
+const proposalFiles = (await readdir(proposalDir))
   .filter((name) => /^precise-fdc-proposals-.*\.json$/.test(name))
   .sort();
-if (!files.length) throw new Error('No precise FDC proposal report exists.');
-const sourceFile = files.at(-1);
+if (!proposalFiles.length) throw new Error('No precise FDC proposal report exists.');
+const sourceFile = proposalFiles.at(-1);
 const proposals = JSON.parse(await readFile(join(proposalDir, sourceFile), 'utf8'));
 const generatedAt = new Date().toISOString();
 const slug = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-const items = proposals.items
+const proposedItems = proposals.items
   .filter((item) => item.status === 'precise_match_proposed')
   .map((item) => ({
     internal_ingredient_id: `PRECISION_${slug(item.canonical_name)}_${slug(item.preparation_state)}`,
@@ -30,6 +30,7 @@ const items = proposals.items
     reference_basis: 'USDA nutrient values per 100 g',
     nutrient_profile_per_100g: item.nutrient_profile_per_100g || {},
     nutrient_metadata: item.nutrient_metadata || {},
+    portions: Array.isArray(item.portions) ? item.portions : [],
     verification: {
       method: 'deterministic_precision_gate',
       verified_at: generatedAt,
@@ -41,11 +42,52 @@ const items = proposals.items
     },
   }));
 
+async function existingLibraries() {
+  try {
+    const names = (await readdir(outputDir))
+      .filter((name) => /^precision-verified-library-.*\.json$/.test(name))
+      .sort();
+    return await Promise.all(names.map(async (name) => ({
+      name,
+      value: JSON.parse(await readFile(join(outputDir, name), 'utf8')),
+    })));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
+function itemIdentity(item) {
+  return [
+    String(item.canonical_name || '').trim().toLowerCase(),
+    String(item.preparation_state || '').trim().toLowerCase(),
+    Number(item.fdc_id || 0),
+  ].join('|');
+}
+
+const previousLibraries = await existingLibraries();
+const baseIndex = previousLibraries.reduce((bestIndex, entry, index, entries) => {
+  const count = Array.isArray(entry.value?.items) ? entry.value.items.length : 0;
+  const bestCount = bestIndex >= 0 && Array.isArray(entries[bestIndex].value?.items)
+    ? entries[bestIndex].value.items.length
+    : -1;
+  return count >= bestCount ? index : bestIndex;
+}, -1);
+const cumulativeItems = new Map();
+for (const entry of previousLibraries.slice(Math.max(0, baseIndex))) {
+  for (const item of entry.value?.items || []) cumulativeItems.set(itemIdentity(item), item);
+}
+for (const item of proposedItems) cumulativeItems.set(itemIdentity(item), item);
+const items = [...cumulativeItems.values()];
+const parentLibrary = baseIndex >= 0 ? previousLibraries.at(-1)?.value : null;
+
 const library = {
-  schema_version: '1.0.0',
+  schema_version: '1.1.0',
   generated_at: generatedAt,
-  status: 'precision_verified_shadow_only_not_clinically_approved',
+  status: 'cumulative_precision_verified_shadow_only_not_clinically_approved',
   source_proposal_report: sourceFile,
+  parent_library_generated_at: parentLibrary?.generated_at || null,
+  cumulative_base_library: baseIndex >= 0 ? previousLibraries[baseIndex].name : null,
   item_count: items.length,
   items,
 };

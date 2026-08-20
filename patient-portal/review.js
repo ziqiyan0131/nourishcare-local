@@ -129,6 +129,87 @@ function issueLabel(code) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function screeningLabel(value) {
+  const labels = {
+    scored: 'Scored',
+    incomplete: 'Incomplete · review needed',
+    requires_dietitian_assessment: 'Weight interpretation needed',
+    not_available: 'Not available',
+    low: 'Low risk',
+    medium: 'Medium risk',
+    high: 'High risk',
+    routine: 'Routine',
+    attention: 'Attention',
+    yes: 'Yes',
+    no: 'No',
+    not_sure: 'Not sure',
+    unplanned: 'Unplanned',
+    planned: 'Planned',
+    none: 'No weight loss',
+  };
+  return labels[value] || String(value || 'Unavailable').replaceAll('_', ' ');
+}
+
+function screeningLimitationLabel(value) {
+  const labels = {
+    screening_not_submitted: 'Screening was not submitted.',
+    missing_height: 'Height was not reported.',
+    missing_current_weight: 'Current weight was not reported.',
+    missing_previous_weight_for_unplanned_loss: 'Previous weight is missing for reported unplanned loss.',
+    weight_loss_intent_unknown: 'Whether weight loss was unplanned is unknown.',
+    acute_intake_status_unknown: 'Acute illness and intake status is unknown.',
+    ascites_may_confound_weight_and_bmi: 'Ascites may make weight and BMI unreliable.',
+    edema_may_confound_weight_and_bmi: 'Edema may make weight and BMI unreliable.',
+    fluid_status_unknown: 'Fluid-retention status is not fully known.',
+  };
+  return labels[value] || String(value || '').replaceAll('_', ' ');
+}
+
+function reportedMeasure(value) {
+  return Number.isFinite(value?.value) && value?.unit
+    ? `${formatNumber(value.value)} ${String(value.unit)}`
+    : 'Not reported';
+}
+
+function renderScreeningReview(review) {
+  const section = document.querySelector('#screeningReview');
+  const body = document.querySelector('#screeningReviewBody');
+  const priority = document.querySelector('#screeningPriority');
+  const screening = review.malnutrition_screening || {};
+  if (!section || !body || !priority || screening.status === 'not_available') {
+    if (section) section.hidden = true;
+    return;
+  }
+  const metrics = screening.normalized_metrics || {};
+  const components = screening.component_scores || {};
+  const reported = screening.reported_values || {};
+  const fluidStatus = reported.fluid_status || {};
+  section.hidden = false;
+  priority.textContent = screening.risk
+    ? screeningLabel(screening.risk)
+    : screeningLabel(screening.review_priority);
+  priority.classList.toggle('fail', screening.review_priority === 'high');
+  body.innerHTML = `
+    <div class="screening-metrics">
+      <div><strong>${formatNumber(metrics.bmi)}</strong><small>BMI · component ${formatNumber(components.bmi, 0)}</small></div>
+      <div><strong>${Number.isFinite(metrics.unplanned_weight_loss_percent) ? `${formatNumber(metrics.unplanned_weight_loss_percent)}%` : '—'}</strong><small>Weight loss · component ${formatNumber(components.weight_loss, 0)}</small></div>
+      <div><strong>${formatNumber(components.acute_disease, 0)}</strong><small>Acute disease component</small></div>
+      <div><strong>${Number.isFinite(screening.total_score) ? formatNumber(screening.total_score, 0) : '—'}</strong><small>MUST total · ${escapeHtml(screeningLabel(screening.status))}</small></div>
+    </div>
+    <dl class="screening-reported">
+      <div><dt>Reported height</dt><dd>${escapeHtml(reportedMeasure(reported.height))}</dd></div>
+      <div><dt>Current weight</dt><dd>${escapeHtml(reportedMeasure(reported.current_weight))}</dd></div>
+      <div><dt>3–6 month weight</dt><dd>${escapeHtml(reportedMeasure(reported.previous_weight_3_6_months))}</dd></div>
+      <div><dt>Weight-loss intent</dt><dd>${escapeHtml(screeningLabel(reported.weight_loss_intent))}</dd></div>
+      <div><dt>Acute illness / &gt;5 days minimal intake</dt><dd>${escapeHtml(screeningLabel(reported.acute_no_intake_over_5_days))}</dd></div>
+      <div><dt>Ascites / edema</dt><dd>${escapeHtml(screeningLabel(fluidStatus.ascites))} / ${escapeHtml(screeningLabel(fluidStatus.edema))}</dd></div>
+    </dl>
+    <p class="screening-version">${escapeHtml(screening.tool || 'MUST')} · calculation ${escapeHtml(screening.calculation_version || 'version unavailable')}</p>
+    ${(screening.limitations || []).length
+      ? `<p class="screening-limitations">${(screening.limitations || []).map(screeningLimitationLabel).map(escapeHtml).join(' ')}</p>`
+      : ''}`;
+}
+
 function showState(name, message = '') {
   loadingState.hidden = name !== 'loading';
   emptyState.hidden = name !== 'empty';
@@ -159,16 +240,16 @@ function renderQueue() {
     const active = review.review_id === state.activeReview?.review_id;
     const passed = review.summary?.passing_recipes || 0;
     const total = review.summary?.evaluated_recipes || review.summary?.received_recipes || 0;
+    const priority = review.malnutrition_screening?.review_priority || 'routine';
     return `
       <button class="queue-item${active ? ' active' : ''}" type="button" data-review-id="${escapeHtml(review.review_id)}" aria-pressed="${active}">
         <span class="queue-item-row">
           <span class="queue-id">${escapeHtml(review.research_id || 'Deidentified review')}</span>
-          <span class="queue-dot${passed > 0 && passed === total ? ' pass' : ''}" aria-hidden="true"></span>
+          <span class="queue-dot${priority === 'high' ? ' priority-high' : priority === 'attention' ? ' priority-attention' : passed > 0 && passed === total ? ' pass' : ''}" aria-hidden="true"></span>
         </span>
         <span class="queue-item-row">
-          <span class="queue-stats">${escapeHtml(statusLabel(review.lifecycle))}${total ? ` · ${passed}/${total} passed` : ''}</span>
+          <span class="queue-stats">${priority !== 'routine' ? `${escapeHtml(screeningLabel(priority))} · ` : ''}${escapeHtml(statusLabel(review.lifecycle))}${total ? ` · ${passed}/${total} passed` : ''}</span>
           <span class="queue-time">${escapeHtml(formatDate(review.evaluated_at, true))}</span>
-        </span>
       </button>`;
   }).join('') || `<p class="queue-empty">No ${escapeHtml(state.queueFilter)} items. Use another filter to view preserved history.</p>`;
 }
@@ -195,7 +276,7 @@ function renderReviewHeader(review) {
     decisionNotice.hidden = true;
   }
 
-  const globalIssues = document.querySelector('#globalIssues');
+const globalIssues = document.querySelector('#globalIssues');
   const issues = [...(review.global_issues || []), ...(review.revision_feedback || [])]
     .map(normalizeIssue)
     .filter((issue) => issue.message);
@@ -206,6 +287,7 @@ function renderReviewHeader(review) {
   globalIssues.innerHTML = uniqueIssues.length
     ? `<strong>Review attention</strong><ul class="issue-list">${uniqueIssues.map((issue) => `<li><span>${escapeHtml(issueLabel(issue.code))}</span>${escapeHtml(issue.message)}${issue.path ? ` <code>${escapeHtml(issue.path)}</code>` : ''}</li>`).join('')}</ul>`
     : '';
+  renderScreeningReview(review);
 }
 
 function renderReviewActions(review) {
@@ -247,7 +329,7 @@ function renderRecipe() {
   const ingredients = (recipe.ingredients || []).map((ingredient) => `
     <div class="ingredient-row">
       <span><strong>${escapeHtml(ingredient.display_name || ingredient.canonical_name)}</strong><small>${escapeHtml(ingredient.preparation_state)} · FDC ${escapeHtml(ingredient.fdc_id ?? '—')}</small></span>
-      <span>${formatNumber(ingredient.grams)} g</span>
+      <span>${formatNumber(ingredient.grams)} g${ingredient.household_measure?.label ? ` · ≈ ${escapeHtml(ingredient.household_measure.label)}<small>USDA FoodData Central portion</small>` : ''}</span>
     </div>`).join('');
   const steps = (recipe.steps || []).map((step) => `<li>${escapeHtml(step)}</li>`).join('');
   const targets = (item.target_checks || []).map((check) => `
