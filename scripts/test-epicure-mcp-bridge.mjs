@@ -1,4 +1,4 @@
-const endpoint = 'https://epicure-mcp.kaikaku.ai/mcp';
+const endpoint = process.env.EPICURE_MCP_ENDPOINT || 'https://epicure-mcp.kaikaku.ai/mcp';
 const protocolVersion = '2025-03-26';
 
 function parseSseOrJson(text) {

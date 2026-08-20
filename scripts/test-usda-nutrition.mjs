@@ -15,6 +15,7 @@ import { evaluateShadowMapping, writeShadowSnapshot } from '../lib/usda/shadow-e
 import { selectPreciseFdcMatch } from '../lib/usda/precise-match-selector.mjs';
 import { evaluateAutoReferenceProfile } from '../lib/usda/auto-profile-discovery.mjs';
 import { enqueueDiscoveryIngredient } from '../lib/usda/discovery-queue.mjs';
+import { selectMostCompletePrecisionLibrary } from '../lib/usda/precision-library.mjs';
 import {
   evaluateRecipePlan,
   normalizeNutritionTargets,
@@ -42,6 +43,18 @@ function syntheticFood({ fdcId, description, nutrients }) {
     })),
   };
 }
+
+test('precision library selection does not regress to a newer incomplete snapshot', () => {
+  const complete = { generated_at: '2026-07-17T00:00:00Z', items: Array.from({ length: 34 }) };
+  const incomplete = { generated_at: '2026-08-19T00:00:00Z', items: Array.from({ length: 5 }) };
+  assert.equal(selectMostCompletePrecisionLibrary([complete, incomplete]), complete);
+});
+
+test('precision library selection prefers the newer snapshot when item counts tie', () => {
+  const earlier = { generated_at: '2026-07-17T00:00:00Z', items: [{}] };
+  const later = { generated_at: '2026-08-19T00:00:00Z', items: [{}] };
+  assert.equal(selectMostCompletePrecisionLibrary([earlier, later]), later);
+});
 
 const syntheticTofu = syntheticFood({
   fdcId: 900000001,
@@ -86,6 +99,7 @@ const syntheticRecipeContext = {
           data_type: 'Synthetic test fixture',
           nutrients_per_100g: extractNutrientsPer100g(syntheticTofu).nutrients,
           nutrient_metadata: {},
+          portions: [{ amount: 1, measure_unit: 'cup', description: 'cup', gram_weight: 150 }],
         }],
       },
       {
@@ -761,8 +775,25 @@ test('recipe evaluator accepts only supplied USDA profiles and calculates totals
   assert.equal(result.recipes[0].nutrition.totals.energy_kcal, 170);
   assert.equal(result.recipes[0].nutrition.per_serving.energy_kcal, 85);
   assert.equal(result.recipes[0].nutrition.per_serving.protein_g, 8.5);
+  assert.equal(result.recipes[0].recipe.ingredients[0].household_measure.label, '1 cup');
+  assert.equal(result.recipes[0].recipe.ingredients[1].household_measure, null);
   assert.equal(result.recipes[0].recipe.clinical_approval, false);
   assert.equal(result.patient_visible, false);
+});
+
+test('household display metadata never changes nutrition totals and historical profiles remain grams-only', () => {
+  const withPortions = evaluateRecipePlan({
+    modelOutput: syntheticRecipePlan(),
+    shadowObservation: syntheticRecipeContext,
+  });
+  const historicalContext = structuredClone(syntheticRecipeContext);
+  delete historicalContext.cards[0].ingredient_mappings[0].reference_profiles[0].portions;
+  const gramsOnly = evaluateRecipePlan({
+    modelOutput: syntheticRecipePlan(),
+    shadowObservation: historicalContext,
+  });
+  assert.deepEqual(withPortions.recipes[0].nutrition, gramsOnly.recipes[0].nutrition);
+  assert.equal(gramsOnly.recipes[0].recipe.ingredients[0].household_measure, null);
 });
 
 test('recipe evaluator rejects an FDC ID that was not supplied for the ingredient', () => {

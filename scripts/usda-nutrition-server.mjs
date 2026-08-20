@@ -11,11 +11,13 @@ import {
 } from '../lib/usda/ingredient-library.mjs';
 import { evaluateShadowMapping, writeShadowSnapshot } from '../lib/usda/shadow-evaluator.mjs';
 import { enqueueDiscoveryIngredient } from '../lib/usda/discovery-queue.mjs';
+import { selectMostCompletePrecisionLibrary } from '../lib/usda/precision-library.mjs';
 import {
   evaluateRecipePlan,
   normalizeNutritionTargets,
   writeRecipeEvaluationSnapshot,
 } from '../lib/usda/recipe-evaluator.mjs';
+import { evaluateMalnutritionScreening } from '../lib/portal/malnutrition-screening.mjs';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const host = process.env.USDA_SERVICE_HOST || '127.0.0.1';
@@ -53,7 +55,10 @@ async function loadLatestPrecisionLibrary() {
       .filter((name) => /^precision-verified-library-.*\.json$/.test(name))
       .sort();
     if (!files.length) return { items: [] };
-    return JSON.parse(await readFile(join(precisionLibraryDir, files.at(-1)), 'utf8'));
+    const libraries = await Promise.all(files.map((file) =>
+      readFile(join(precisionLibraryDir, file), 'utf8').then(JSON.parse)
+    ));
+    return selectMostCompletePrecisionLibrary(libraries);
   } catch (error) {
     if (error?.code === 'ENOENT') return { items: [] };
     throw error;
@@ -186,6 +191,8 @@ const server = createServer(async (request, response) => {
         'nutrition_targets',
         'hard_avoid_ingredients',
         'generation',
+        'malnutrition_screening_inputs',
+        'fluid_status',
       ]);
       const unknownKeys = Object.keys(body).filter((key) => !allowedKeys.has(key));
       if (unknownKeys.length) {
@@ -207,6 +214,10 @@ const server = createServer(async (request, response) => {
           ? body.hard_avoid_ingredients.slice(0, 50)
           : [],
       });
+      const malnutritionScreening = evaluateMalnutritionScreening(
+        body.malnutrition_screening_inputs,
+        body.fluid_status,
+      );
       const snapshot = {
         research_id: context.research_id,
         source: context.source,
@@ -216,6 +227,7 @@ const server = createServer(async (request, response) => {
           model: cleanPublicString(body.generation?.model, 100),
           response_id: cleanPublicString(body.generation?.response_id, 160),
         },
+        malnutrition_screening: malnutritionScreening,
         evaluation,
       };
       await writeRecipeEvaluationSnapshot(recipeEvaluationLogDir, snapshot);

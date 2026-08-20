@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const artifactUrl = new URL(
-  '../n8n/cirrhosis-ai-nutrition-local-gpt-recipe-shadow-v2.json',
+  '../n8n/cirrhosis-ai-nutrition-local-gpt-recipe-shadow-v4.json',
   import.meta.url,
 );
 const [workflow] = JSON.parse(await readFile(artifactUrl, 'utf8'));
@@ -27,6 +27,12 @@ test('preserves the existing workflow id and intake path', () => {
   );
 });
 
+test('Epicure MCP uses the pinned local read-only service', () => {
+  const code = node('Epicure MCP Code Node').parameters.jsCode;
+  assert.match(code, /http:\/\/host\.docker\.internal:8080\/mcp/);
+  assert.doesNotMatch(code, /Authorization|MCP_API_TOKEN/);
+});
+
 test('both model calls use Responses API and encrypted n8n credential', () => {
   for (const name of ['Generate Initial Recipe Drafts', 'Generate Revised Recipe Drafts']) {
     const modelNode = node(name);
@@ -43,6 +49,20 @@ test('request is strict and leaves nutrition arithmetic to local code', () => {
   assert.match(code, /strict: true/);
   assert.match(code, /local code performs the authoritative calculation/);
   assert.match(code, /Never invent an FDC ID or nutrient value/);
+  const modelInputSource = code.match(/const modelInput = \{([\s\S]*?)\n\};/)?.[1] || '';
+  assert.doesNotMatch(modelInputSource, /malnutrition|ascites|edema|fluid_status/);
+});
+
+test('screening is forwarded only to deterministic local evaluation and internal review', () => {
+  const validationCode = node('Validate Patient Selection').parameters.jsCode;
+  const evaluationCode = node('Evaluate Initial Recipe Drafts').parameters.jsCode;
+  const packetCode = node('Build Dietitian Review Packet').parameters.jsCode;
+  assert.match(validationCode, /malnutrition_screening_inputs/);
+  assert.match(validationCode, /fluid_status/);
+  assert.match(evaluationCode, /malnutrition_screening_inputs: source\.malnutrition_screening_inputs/);
+  assert.match(evaluationCode, /fluid_status: source\.fluid_status/);
+  assert.match(packetCode, /malnutrition_screening/);
+  assert.doesNotMatch(node('Respond Packet Created').parameters.responseBody, /malnutrition|risk/);
 });
 
 test('only parseable deterministic QC failures take the single revision branch', () => {

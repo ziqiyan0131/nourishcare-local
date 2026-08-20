@@ -82,6 +82,13 @@ new append-only record under `recipe-evaluation-logs/`. Passing output is only
 `validated_for_dietitian_review`: `patient_visible` and `clinical_approval` remain
 false until an authorized reviewer completes the separate approval step.
 
+When the exact reference profile carries USDA portion gram weights, evaluation
+may add an approximate household measure to an ingredient. Count measures are
+preferred; volume measures are rounded to eighths and shown only when the implied
+gram error is at most 10%. Grams remain the sole input to every nutrient total,
+target check, and revision decision. Historical profiles and evaluations without
+portion data remain grams-only.
+
 ## Automatic reference-profile discovery
 
 Missing Flavor Card ingredients are appended to `discovery/queue/` during the

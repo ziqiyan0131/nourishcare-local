@@ -96,6 +96,42 @@ test('patient card selection can trigger the automatic recipe workflow', () => {
   assert.doesNotMatch(patientHtml, /nutrition_targets:\s*\{\}/);
 });
 
+test('MUST screening is feature-gated, reviewer-only, and sourced transparently', () => {
+  assert.match(patientHtml, /<section id="mustScreeningSection"[^>]* hidden>/);
+  assert.match(patientHtml, /\/api\/public-config/);
+  assert.match(server, /MUST_SCREENING_ENABLED/);
+  assert.match(server, /must_screening_enabled/);
+  assert.match(html, /id="screeningReview"/);
+  assert.match(html, /Screening is not a diagnosis/);
+  assert.doesNotMatch(recipesHtml, /MUST|malnutrition screening/i);
+  assert.doesNotMatch(recipesJs, /malnutrition_screening|total_score|review_priority/);
+});
+
+test('trusted external resources are links only and use safe new-window attributes', () => {
+  assert.match(patientHtml, /nutritioncaremanual\.org\/adult-nutrition-care/);
+  assert.match(patientHtml, /fdc\.nal\.usda\.gov/);
+  assert.match(patientHtml, /bapen\.org\.uk/);
+  assert.match(patientHtml, /rel="noopener noreferrer"/);
+  assert.match(patientHtml, /care team.+guidance always comes first/is);
+  assert.match(html, /Open Nutrition Care Manual/);
+  assert.match(html, /independent subscription/i);
+});
+
+test('each intake chip labels only its own checkbox', () => {
+  const choiceGroups = Array.from(patientHtml.matchAll(
+    /<fieldset class="full choice-fieldset">([\s\S]*?)<\/fieldset>/g,
+  ));
+  assert.equal(choiceGroups.length, 6);
+
+  for (const [, groupHtml] of choiceGroups) {
+    const checkboxCount = (groupHtml.match(/<input type="checkbox"/g) || []).length;
+    const chipLabelCount = (groupHtml.match(/<label class="chip"><input type="checkbox"/g) || []).length;
+    assert.ok(checkboxCount > 0);
+    assert.equal(chipLabelCount, checkboxCount);
+    assert.doesNotMatch(groupHtml, /<span class="chip">/);
+  }
+});
+
 test('patient recipe page only reads the publication status endpoint', () => {
   assert.match(recipesHtml, /id="lookupForm"/);
   assert.match(recipesJs, /\/api\/patient\/recipes\//);

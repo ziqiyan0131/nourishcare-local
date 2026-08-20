@@ -71,6 +71,19 @@ email, phone, MRN, date-of-birth, and street-address patterns are rejected befor
 forwarding to n8n. These checks reduce accidental PHI entry but do not make this
 prototype suitable for real patient data.
 
+## Nutrition risk screening feature flag
+
+The adult MUST screening section is hidden by default. Keep
+`MUST_SCREENING_ENABLED=false` until BAPEN has granted the required permission to
+reproduce/adapt the tool. After permission is documented, start the Portal with
+`MUST_SCREENING_ENABLED=true` to show the attributed section and BAPEN link.
+
+The Portal accepts the five screening inputs through the strict
+`malnutrition_screening_inputs` object. Existing ascites and edema answers are
+passed separately as weight-reliability context. Local deterministic code—not GPT
+or Epicure—calculates the internal result. The score is never patient-visible and
+does not change nutrition targets or block Flavor Card/recipe generation.
+
 ## Background Service
 
 Installed LaunchAgent:

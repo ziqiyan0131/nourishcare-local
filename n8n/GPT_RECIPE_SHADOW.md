@@ -37,6 +37,12 @@ Use only synthetic or approved deidentified data. Required fields are
 `hard_avoid_ingredients`. Free-text patient notes and direct identifiers are not
 accepted.
 
+The optional `malnutrition_screening_inputs` object is strictly validated and is
+forwarded only to the local deterministic recipe evaluation endpoint, together
+with separate ascites/edema reliability context. Neither object is included in
+the OpenAI request or revision input. Screening results remain internal to the
+dietitian review packet and never alter nutrition targets.
+
 The full local preference endpoint is:
 
 ```text

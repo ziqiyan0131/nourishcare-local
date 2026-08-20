@@ -7,6 +7,8 @@ const allowedTopLevel = new Set([
   'nutrition_targets',
   'recipe_settings',
   'hard_avoid_ingredients',
+  'malnutrition_screening_inputs',
+  'fluid_status',
 ]);
 const unknownTopLevel = Object.keys(input || {}).filter((key) => !allowedTopLevel.has(key));
 if (unknownTopLevel.length) throw new Error(`Preference payload rejects fields: ${unknownTopLevel.join(', ')}.`);
@@ -102,6 +104,67 @@ const hardAvoid = Array.isArray(input.hard_avoid_ingredients)
   ? [...new Set(input.hard_avoid_ingredients.map((item) => clean(item, 120).toLowerCase()).filter(Boolean))].slice(0, 50)
   : [];
 
+const normalizeScreeningMeasure = (value, kind, field) => {
+  if (value === undefined || value === null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${field} must be an object.`);
+  const unknown = Object.keys(value).filter((key) => !['value', 'unit'].includes(key));
+  if (unknown.length) throw new Error(`${field} rejects fields: ${unknown.join(', ')}.`);
+  const number = Number(value.value);
+  const unit = clean(value.unit, 8).toLowerCase();
+  const allowedUnits = kind === 'height' ? ['cm', 'in'] : ['kg', 'lb'];
+  if (!Number.isFinite(number) || number <= 0) throw new Error(`${field}.value must be a positive finite number.`);
+  if (!allowedUnits.includes(unit)) throw new Error(`${field}.unit is invalid.`);
+  const metric = kind === 'height'
+    ? (unit === 'cm' ? number : number * 2.54)
+    : (unit === 'kg' ? number : number * 0.45359237);
+  const [minimum, maximum] = kind === 'height' ? [80, 250] : [20, 450];
+  if (metric < minimum || metric > maximum) throw new Error(`${field} is outside the supported adult screening range.`);
+  return { value: number, unit };
+};
+
+let malnutritionScreeningInputs = null;
+if (input.malnutrition_screening_inputs !== undefined && input.malnutrition_screening_inputs !== null) {
+  const screening = input.malnutrition_screening_inputs;
+  if (!screening || typeof screening !== 'object' || Array.isArray(screening)) {
+    throw new Error('malnutrition_screening_inputs must be an object.');
+  }
+  const allowedScreening = [
+    'height', 'current_weight', 'previous_weight_3_6_months', 'weight_loss_intent',
+    'acute_no_intake_over_5_days',
+  ];
+  const unknown = Object.keys(screening).filter((key) => !allowedScreening.includes(key));
+  if (unknown.length) throw new Error(`malnutrition_screening_inputs rejects fields: ${unknown.join(', ')}.`);
+  const weightLossIntent = clean(screening.weight_loss_intent || 'not_sure', 20).toLowerCase();
+  const acuteIntake = clean(screening.acute_no_intake_over_5_days || 'not_sure', 20).toLowerCase();
+  if (!['unplanned', 'planned', 'none', 'not_sure'].includes(weightLossIntent)) {
+    throw new Error('malnutrition_screening_inputs.weight_loss_intent is invalid.');
+  }
+  for (const [field, value] of Object.entries({ acute_no_intake_over_5_days: acuteIntake })) {
+    if (!['yes', 'no', 'not_sure'].includes(value)) throw new Error(`malnutrition_screening_inputs.${field} is invalid.`);
+  }
+  malnutritionScreeningInputs = {
+    height: normalizeScreeningMeasure(screening.height, 'height', 'malnutrition_screening_inputs.height'),
+    current_weight: normalizeScreeningMeasure(screening.current_weight, 'weight', 'malnutrition_screening_inputs.current_weight'),
+    previous_weight_3_6_months: normalizeScreeningMeasure(screening.previous_weight_3_6_months, 'weight', 'malnutrition_screening_inputs.previous_weight_3_6_months'),
+    weight_loss_intent: weightLossIntent,
+    acute_no_intake_over_5_days: acuteIntake,
+  };
+}
+
+const fluidInput = input.fluid_status || {};
+if (!fluidInput || typeof fluidInput !== 'object' || Array.isArray(fluidInput)) {
+  throw new Error('fluid_status must be an object.');
+}
+const unknownFluid = Object.keys(fluidInput).filter((key) => !['ascites', 'edema'].includes(key));
+if (unknownFluid.length) throw new Error(`fluid_status rejects fields: ${unknownFluid.join(', ')}.`);
+const fluidStatus = {
+  ascites: clean(fluidInput.ascites || 'not_sure', 20).toLowerCase(),
+  edema: clean(fluidInput.edema || 'not_sure', 20).toLowerCase(),
+};
+for (const [field, value] of Object.entries(fluidStatus)) {
+  if (!['yes', 'no', 'not_sure'].includes(value)) throw new Error(`fluid_status.${field} is invalid.`);
+}
+
 return [{
   json: {
     status: 'ok',
@@ -116,6 +179,8 @@ return [{
       max_prep_minutes: maxPrepMinutes,
     },
     hard_avoid_ingredients: hardAvoid,
+    malnutrition_screening_inputs: malnutritionScreeningInputs,
+    fluid_status: fluidStatus,
     privacy: {
       deidentified_only: true,
       free_text_accepted: false,
